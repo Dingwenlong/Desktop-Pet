@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "tools": [
+    {
+      "id": "git",
+      "requiredVersion": "2.54.0",
+      "commands": ["git"],
+      "paths": ["C:\\Program Files\\Git\\cmd\\git.exe"]
+    },
+    {
+      "id": "unity-hub",
+      "requiredVersion": "3.0.0",
+      "commands": ["UnityHub"],
+      "paths": ["C:\\Program Files\\Unity Hub\\Unity Hub.exe"]
+    },
+    {
+      "id": "unity-editor",
+      "requiredVersion": "6000.3.11f1",
+      "commands": ["Unity"],
+      "paths": ["D:\\Tools\\Unity\\Hub\\Editor\\6000.3.11f1\\Editor\\Unity.exe"]
+    },
+    {
+      "id": "cubism-editor",
+      "requiredVersion": "5.3.0",
+      "commands": ["CubismEditor"],
+      "paths": ["C:\\Program Files\\Live2D Cubism 5.0\\CubismEditor5.exe"]
+    }
+  ],
+  "policy": {
+    "cubismChannel": "stable",
+    "cubismTrialMustRemainInactive": true,
+    "unityInstallRoot": "D:\\Tools\\Unity\\Hub\\Editor",
+    "localEvidenceRoot": ".local\\evidence"
+  }
+}

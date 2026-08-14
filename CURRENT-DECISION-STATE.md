@@ -1,8 +1,8 @@
 # CURRENT DECISION STATE
 
-- Updated: `2026-08-14T16:02:44+08:00`
+- Updated: `2026-08-14T16:14:16+08:00`
 - Project root: `D:\Devs\Live2D`
-- Active gate: `Phase 1 / Task 1 repository baseline in progress`
+- Active gate: `Phase 1 / Task 3 installer verification before user license actions`
 - State policy: replace stale facts in place; do not append a diary.
 
 ## Current Objective
@@ -26,15 +26,15 @@ Produce verifiable Phase 1 evidence that Unity 6.3 LTS, Cubism R5, and a Win32 t
 |---|---|---|
 | E1 | The full Unity/Live2D design was explicitly approved. | User confirmation on 2026-08-14. |
 | E2 | Approved design snapshot exists and is stable. | `C:\Users\jimmy\Documents\Codex\2026-08-14\project-delivery-hub-plugin-project-delivery\outputs\2026-08-14-lanxi-live2d-unity-design.md`; SHA-256 `4EB7B83FCED7701AFD68DF4561B36C43A349128B0A5848C267FB347B0AA3F28E`. |
-| E3 | Project root was empty and had no `AGENTS.md`; Git is now initialized on `main` with no commit yet. | Read-only initial probe plus `git init -b main` output on 2026-08-14. |
-| E4 | Git `2.54.0.1`, winget, .NET `10.0`, and Windows PowerShell are available. | `Get-Command` read-only inventory on 2026-08-14. |
-| E5 | Unity Hub, Unity Editor, Cubism Editor, and Krita are not installed at the checked command/standard paths. | `Get-Command`, uninstall registry, and standard-path probes on 2026-08-14. |
+| E3 | The repository baseline is committed and implementation is isolated on a feature branch. | Baseline commit `474edea`; current branch `feature/lanxi-phase1`; no remote publication. |
+| E4 | The tested toolchain audit detects Git `2.54.0.windows.1` as installed and meeting the `2.54.0` floor. | `tests\toolchain\Run-ToolchainTests.ps1` PASS and `.local\evidence\toolchain-state.json`. |
+| E5 | Unity Hub, Unity Editor `6000.3.11f1`, and Cubism Editor `>=5.3 stable` are absent. | Versioned real audit, requirements SHA-256 `B63F1B6D83C40BC2423DB4343020EA8BE66DDF96145F3014B8695C7966314C36`. |
 | E6 | Visual Studio Community 2026 `18.8.2` is installed, but the VC x64 workload was not detected by `vswhere -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64`. | Read-only uninstall registry and `vswhere` output. This is not a Phase 1 blocker because Phase 1 uses C# P/Invoke only. |
 | E7 | Target hardware is i5-12400F, 32GB RAM, GeForce GT 740 4GB, Windows 11 x64. | Local read-only hardware inventory. |
 | E8 | C: has about 51.7GB free; D: has about 199.6GB free. | `Get-PSDrive` on 2026-08-14. Large Unity editor files should use D:. |
 | E9 | The computer currently has no camera or microphone available for project validation. | Direct user statement. Real hardware validation remains deferred. |
 | E10 | Phase decomposition and the detailed Phase 1 plan now exist. | `docs\superpowers\plans\2026-08-14-lanxi-live2d-master-roadmap.md` and `docs\superpowers\plans\2026-08-14-lanxi-phase-1-runtime-prototype.md`. |
-| E11 | The in-project specification has identical normalized UTF-8 text but cannot be made byte-identical through `apply_patch` because that tool adds one EOF LF. | Source has 2 trailing LF; current target has 3. Normalized SHA-256 for both is `2B8BB543DE93FD7EC7B8A9F9930312A5E75134BD7B4BFC31C3BED255D67952A6`. Three bounded EOF attempts did not satisfy the raw SHA gate. |
+| E11 | Task 2 audit and exporter behavior are covered by a dependency-free PowerShell test, including a fresh `powershell -File` default invocation. | Latest test run PASS; `.local` output is ignored and absent from tracked delivery files. |
 
 ## Unresolved Facts That Can Change the Decision
 
@@ -54,25 +54,25 @@ P(H_i | E) = P(E | H_i) P(H_i) / sum_j(P(E | H_j) P(H_j))
 
 The priors and likelihoods below are explicit expert decision weights, not measured population statistics. A hard-constraint violation forces an action's posterior to zero regardless of score.
 
-Evidence set `E = {E1..E11}`. The immediate hypotheses now concern only the Task 1 equality policy.
+Evidence set `E = {E1..E11}`.
 
 | Hypothesis | Immediate action | Prior | Likelihood `P(E|H)` | Normalized posterior |
 |---|---|---:|---:|---:|
-| H1 | Accept normalized UTF-8 content equality, retain the authoritative raw source SHA, and continue Task 1. | 0.55 | 0.98 | **74.40%** |
-| H2 | Remove the project copy and retain only an external canonical-source pointer. | 0.30 | 0.60 | 24.84% |
-| H3 | Bypass the file-editing rule and perform an exact byte copy with a shell write. | 0.10 | 0.05 | 0.69% |
-| H4 | Keep retrying EOF mutations without changing the equality policy. | 0.05 | 0.01 | 0.07% |
+| H1 | Stage official Unity/Live2D installers, verify signatures and hashes, then stop for user-controlled license actions. | 0.55 | 0.95 | **92.85%** |
+| H2 | Install tools without the signature/evidence gate. | 0.20 | 0.12 | 4.26% |
+| H3 | Start formal Lanxi art before Gate 1 runtime evidence. | 0.20 | 0.08 | 2.84% |
+| H4 | Activate the Cubism PRO trial now. | 0.05 | 0.005 | 0.04% |
 
-Normalization check: weights are `0.539`, `0.18`, `0.005`, `0.0005`; total `0.7245`.
+Normalization check: weights are `0.5225`, `0.024`, `0.016`, `0.00025`; total `0.56275`.
 
-**Decision:** H1 was approved by the user. Normalized UTF-8 content equality is the active policy; H3 and H4 remain prohibited.
+**Decision:** H1 is active. H2 violates installer safety and H4 violates the one-time-trial hard constraint.
 
 ## Next Checkpoint
 
-1. Finish Task 1 using the approved normalized UTF-8 equality gate.
-2. Switch implementation work to `feature/lanxi-phase1` after the baseline commit.
-3. Stop for user action at the Unity/Live2D EULA and license checkpoints; do not automate them.
-4. Recompute this state after Gate 1 evidence, replacing tool-absence and prototype-uncertainty rows with exact versions, Git HEAD, tests, build hash, manual matrix, and performance results.
+1. Complete Task 3's test-first publisher/signature validator.
+2. Download installers only from official Unity and Live2D pages into ignored `.local\installers`.
+3. Verify valid signatures, allowed publishers, SHA-256, versions, and uninstall paths before execution.
+4. Stop for user action at the Unity/Live2D EULA and license checkpoints; do not automate them.
 
 ## Update and Eviction Rules
 
