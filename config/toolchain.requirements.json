@@ -4,32 +4,50 @@
     {
       "id": "git",
       "requiredVersion": "2.54.0",
+      "versionPolicy": "minimum",
       "commands": ["git"],
       "paths": ["C:\\Program Files\\Git\\cmd\\git.exe"]
     },
     {
       "id": "unity-hub",
       "requiredVersion": "3.0.0",
+      "versionPolicy": "minimum",
       "commands": ["UnityHub"],
-      "paths": ["C:\\Program Files\\Unity Hub\\Unity Hub.exe"]
+      "paths": [
+        "E:\\Devs\\Unity Hub\\Unity Hub.exe",
+        "C:\\Program Files\\Unity Hub\\Unity Hub.exe"
+      ]
     },
     {
       "id": "unity-editor",
-      "requiredVersion": "6000.3.11f1",
+      "requiredVersion": "6000.5.8f1",
+      "versionPolicy": "exact",
       "commands": ["Unity"],
-      "paths": ["D:\\Tools\\Unity\\Hub\\Editor\\6000.3.11f1\\Editor\\Unity.exe"]
+      "paths": [
+        "C:\\Program Files\\Unity\\Hub\\Editor\\6000.5.8f1\\Editor\\Unity.exe",
+        "E:\\Devs\\Unity\\Hub\\Editor\\6000.3.11f1\\Editor\\Unity.exe",
+        "D:\\Tools\\Unity\\Hub\\Editor\\6000.3.11f1\\Editor\\Unity.exe",
+        "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.11f1\\Editor\\Unity.exe"
+      ]
     },
     {
       "id": "cubism-editor",
       "requiredVersion": "5.3.0",
+      "versionPolicy": "minimum",
       "commands": ["CubismEditor"],
-      "paths": ["C:\\Program Files\\Live2D Cubism 5.0\\CubismEditor5.exe"]
+      "paths": [
+        "E:\\Devs\\Live2D Cubism 5.3\\CubismEditor5.exe",
+        "C:\\Program Files\\Live2D Cubism 5.0\\CubismEditor5.exe"
+      ]
     }
   ],
   "policy": {
     "cubismChannel": "stable",
     "cubismTrialMustRemainInactive": true,
-    "unityInstallRoot": "D:\\Tools\\Unity\\Hub\\Editor",
+    "unityInstallRoot": "C:\\Program Files\\Unity\\Hub\\Editor",
+    "unityCompatibilityStatus": "provisional",
+    "unityFallbackVersion": "6000.3.11f1",
+    "requiredPlaybackEngines": ["windowsstandalonesupport"],
     "localEvidenceRoot": ".local\\evidence"
   }
 }

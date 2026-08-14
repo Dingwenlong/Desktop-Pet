@@ -12,7 +12,7 @@ Lanxi is an external desktop application. It must not modify ChatGPT/Codex, insp
 
 - Windows 11 x64.
 - Git and Windows PowerShell 5.1.
-- Unity Hub with Unity 6.3 LTS `6000.3.11f1`, installed only after signature and license checkpoints.
+- Unity Hub with provisional Unity `6000.5.8f1`; fall back to Live2D-tested `6000.3.11f1` if the Phase 1 compatibility matrix fails.
 - Live2D Cubism 5 Editor stable and Cubism 5 SDK for Unity R5, installed or restored only after the user accepts the applicable terms.
 
 The Cubism PRO trial must remain inactive until the layered Lanxi art is approved and formal rigging is ready to start.

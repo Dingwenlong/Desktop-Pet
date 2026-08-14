@@ -8,6 +8,10 @@
 
 **Tech Stack:** PowerShell 5.1, Git, Unity 6.3 LTS `6000.3.11f1`, Universal Render Pipeline, C#, Unity Test Framework, Live2D Cubism 5 SDK for Unity R5, Win32 User32/DWM APIs.
 
+## Active Execution Override (2026-08-14)
+
+The user explicitly chose to trial the already installed Unity `6000.5.8f1` before installing `6000.3.11f1`. For this trial, use `C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe` as an exact provisional runtime. Keep `6000.3.11f1` as the immediate fallback if URP creation, Cubism R5 import/sample rendering, D3D11 transparency, Windows x64 build, or bounded smoke tests fail for a version-sensitive reason. This override controls current execution but does not amend the approved design baseline until Gate 1 compatibility evidence passes.
+
 ## Global Constraints
 
 - Project root is exactly `D:\Devs\Live2D`; Unity project root is `D:\Devs\Live2D\src\LanxiDesktop`.

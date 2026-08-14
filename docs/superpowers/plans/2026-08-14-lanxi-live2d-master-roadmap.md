@@ -8,6 +8,8 @@
 
 **Tech Stack:** Unity 6.3 LTS, URP, C#, Live2D Cubism 5 SDK for Unity R5, Cubism MotionSync, Win32 APIs, WASAPI, PowerShell 5.1, Unity Test Framework.
 
+**Current trial override (2026-08-14):** User-approved Gate 1 execution uses installed Unity `6000.5.8f1` provisionally. Unity `6000.3.11f1` remains the official Live2D-tested fallback until the 6.5 URP/Cubism/overlay/build matrix passes.
+
 ## Global Constraints
 
 - Project root is exactly `D:\Devs\Live2D`.
