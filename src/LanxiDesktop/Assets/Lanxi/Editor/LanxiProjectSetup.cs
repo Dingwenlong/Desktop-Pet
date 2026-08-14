@@ -1,0 +1,72 @@
+using System;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Lanxi.Editor
+{
+    public static class LanxiProjectSetup
+    {
+        [MenuItem("Lanxi/Apply Desktop Prototype Settings")]
+        public static void Apply()
+        {
+            if (!BuildPipeline.IsBuildTargetSupported(
+                    BuildTargetGroup.Standalone,
+                    BuildTarget.StandaloneWindows64))
+            {
+                throw new InvalidOperationException(
+                    "Windows Standalone Support is required for the Lanxi desktop prototype.");
+            }
+
+            if (!EditorUserBuildSettings.SwitchActiveBuildTarget(
+                    BuildTargetGroup.Standalone,
+                    BuildTarget.StandaloneWindows64))
+            {
+                throw new InvalidOperationException(
+                    "Unity could not activate the StandaloneWindows64 build target.");
+            }
+
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultIsNativeResolution = false;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.visibleInBackground = true;
+            PlayerSettings.useFlipModelSwapchain = false;
+            PlayerSettings.SetGraphicsAPIs(
+                BuildTarget.StandaloneWindows64,
+                new[] { GraphicsDeviceType.Direct3D11 });
+            PlayerSettings.SetScriptingBackend(
+                NamedBuildTarget.Standalone,
+                ScriptingImplementation.Mono2x);
+
+            AssetDatabase.SaveAssets();
+            VerifyAppliedSettings();
+            Debug.Log("Lanxi desktop prototype project settings applied successfully.");
+        }
+
+        private static void VerifyAppliedSettings()
+        {
+            var graphicsApis =
+                PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64);
+
+            if (PlayerSettings.colorSpace != ColorSpace.Linear ||
+                !PlayerSettings.runInBackground ||
+                PlayerSettings.fullScreenMode != FullScreenMode.Windowed ||
+                PlayerSettings.defaultIsNativeResolution ||
+                !PlayerSettings.resizableWindow ||
+                !PlayerSettings.visibleInBackground ||
+                PlayerSettings.useFlipModelSwapchain ||
+                EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64 ||
+                graphicsApis.Length != 1 ||
+                graphicsApis[0] != GraphicsDeviceType.Direct3D11 ||
+                PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone) !=
+                ScriptingImplementation.Mono2x)
+            {
+                throw new InvalidOperationException(
+                    "Lanxi desktop prototype project settings failed verification.");
+            }
+        }
+    }
+}

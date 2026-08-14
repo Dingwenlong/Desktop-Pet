@@ -10,6 +10,7 @@ src/LanxiDesktop/Build/
 src/LanxiDesktop/Builds/
 src/LanxiDesktop/*.csproj
 src/LanxiDesktop/*.sln
+src/LanxiDesktop/*.slnx
 src/LanxiDesktop/.vs/
 src/LanxiDesktop/Assets/Live2D/
 *.user
