@@ -3,7 +3,10 @@ param(
     [Parameter(Mandatory = $true)]
     [string] $ExecutablePath,
 
-    [string[]] $TargetProcessNames = @('ChatGPT', 'Codex')
+    [string[]] $TargetProcessNames = @('LanxiPhase1TargetMissing'),
+
+    [ValidatePattern('^[A-Za-z0-9._-]+$')]
+    [string] $RuntimeTargetProcessName = 'LanxiPhase1TargetMissing'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -105,6 +108,7 @@ $result = $null
 try {
     $process = Start-Process -FilePath $resolvedExecutable -ArgumentList @(
         '-force-d3d11',
+        "--lanxi-target-process=$RuntimeTargetProcessName",
         "--lanxi-capture-frame=$firstFramePath",
         '-logFile',
         $playerLogPath) -PassThru
@@ -182,6 +186,7 @@ try {
         targetWindows = $targetMetadata
         firstFramePath = $firstFramePath
         playerLogPath = $playerLogPath
+        runtimeTargetProcessName = $RuntimeTargetProcessName
     }
 
     $json = $result | ConvertTo-Json -Depth 6
