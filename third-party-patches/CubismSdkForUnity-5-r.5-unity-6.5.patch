@@ -1,0 +1,114 @@
+diff --git a/src/LanxiDesktop/Assets/Live2D/Cubism/Editor/CubismUnityEditorUtility.cs b/src/LanxiDesktop/Assets/Live2D/Cubism/Editor/CubismUnityEditorUtility.cs
+index 522f762..6c04d6f 100644
+--- a/src/LanxiDesktop/Assets/Live2D/Cubism/Editor/CubismUnityEditorUtility.cs
++++ b/src/LanxiDesktop/Assets/Live2D/Cubism/Editor/CubismUnityEditorUtility.cs
+@@ -1,5 +1,6 @@
+ ﻿using System.IO;
+ using UnityEditor;
++using UnityEngine;
+ 
+ namespace Live2D.Cubism.Editor
+ {
+@@ -15,7 +16,7 @@ namespace Live2D.Cubism.Editor
+             var activeObject = Selection.activeObject;
+             var currentDirectoryPath = ((activeObject == null)
+                 ? "Assets"
+-                : AssetDatabase.GetAssetPath(activeObject.GetInstanceID()));
++                : AssetDatabase.GetAssetPath(activeObject));
+ 
+             if (string.IsNullOrEmpty(currentDirectoryPath))
+             {
+@@ -28,5 +29,40 @@ namespace Live2D.Cubism.Editor
+ 
+             return currentDirectoryPath;
+         }
++
++        /// <summary>
++        /// Returns a stable 32-bit asset identifier for Cubism's legacy
++        /// MotionInstanceIds and AnimationEvent.intParameter protocol.
++        /// </summary>
++        public static int GetPersistentAssetId(Object asset)
++        {
++            if (asset == null)
++            {
++                throw new System.ArgumentNullException(nameof(asset));
++            }
++
++            if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(
++                    asset,
++                    out var guid,
++                    out long localId))
++            {
++                throw new System.InvalidOperationException(
++                    $"The asset '{asset.name}' has no persistent GUID/local ID.");
++            }
++
++            unchecked
++            {
++                var hash = 2166136261u;
++                var key = guid + ":" +
++                    localId.ToString(System.Globalization.CultureInfo.InvariantCulture);
++                for (var index = 0; index < key.Length; index++)
++                {
++                    hash ^= key[index];
++                    hash *= 16777619u;
++                }
++
++                return hash == uint.MaxValue ? int.MinValue : (int)hash;
++            }
++        }
+     }
+ }
+diff --git a/src/LanxiDesktop/Assets/Live2D/Cubism/Framework/MotionFade/Editor/CubismFadeMotionImporter.cs b/src/LanxiDesktop/Assets/Live2D/Cubism/Framework/MotionFade/Editor/CubismFadeMotionImporter.cs
+index 073e96c..464913e 100644
+--- a/src/LanxiDesktop/Assets/Live2D/Cubism/Framework/MotionFade/Editor/CubismFadeMotionImporter.cs
++++ b/src/LanxiDesktop/Assets/Live2D/Cubism/Framework/MotionFade/Editor/CubismFadeMotionImporter.cs
+@@ -170,7 +170,7 @@ namespace Live2D.Cubism.Framework.MotionFade
+ 
+                 if (!isExistInstanceId)
+                 {
+-                    instanceId = animationClip.GetInstanceID();
++                    instanceId = CubismUnityEditorUtility.GetPersistentAssetId(animationClip);
+                 }
+ 
+                 var motionName = Path.GetFileName(motions[i].File);
+@@ -229,7 +229,7 @@ namespace Live2D.Cubism.Framework.MotionFade
+ 
+             if (!isExistInstanceId)
+             {
+-                instanceId = animationClip.GetInstanceID();
++                instanceId = CubismUnityEditorUtility.GetPersistentAssetId(animationClip);
+             }
+ 
+ 
+diff --git a/src/LanxiDesktop/Assets/Live2D/Cubism/Framework/Pose/Editor/CubismPoseMotionImporter.cs b/src/LanxiDesktop/Assets/Live2D/Cubism/Framework/Pose/Editor/CubismPoseMotionImporter.cs
+index 1b400e8..9535244 100644
+--- a/src/LanxiDesktop/Assets/Live2D/Cubism/Framework/Pose/Editor/CubismPoseMotionImporter.cs
++++ b/src/LanxiDesktop/Assets/Live2D/Cubism/Framework/Pose/Editor/CubismPoseMotionImporter.cs
+@@ -115,7 +115,7 @@ namespace Live2D.Cubism.Editor.Importers
+                 // Add animation event
+                 if (animationClip != null)
+                 {
+-                    var instanceId = animationClip.GetInstanceID();
++                    var instanceId = CubismUnityEditorUtility.GetPersistentAssetId(animationClip);
+ 
+                     var sourceAnimationEvents = AnimationUtility.GetAnimationEvents(animationClip);
+                     var index = -1;
+@@ -236,7 +236,7 @@ namespace Live2D.Cubism.Editor.Importers
+ 
+                     if (!isExistInstanceId)
+                     {
+-                        instanceId = animationClip.GetInstanceID();
++                        instanceId = CubismUnityEditorUtility.GetPersistentAssetId(animationClip);
+                     }
+ 
+                     fadeMotions.MotionInstanceIds[motionIndex] = instanceId;
+@@ -245,7 +245,7 @@ namespace Live2D.Cubism.Editor.Importers
+                 }
+                 else
+                 {
+-                    var instanceId = animationClip.GetInstanceID();
++                    var instanceId = CubismUnityEditorUtility.GetPersistentAssetId(animationClip);
+                     motionIndex = fadeMotions.MotionInstanceIds.Length;
+ 
+                     Array.Resize(ref fadeMotions.MotionInstanceIds, motionIndex + 1);

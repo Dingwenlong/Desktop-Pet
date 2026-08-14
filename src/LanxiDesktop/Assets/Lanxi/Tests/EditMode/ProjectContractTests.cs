@@ -50,6 +50,18 @@ namespace Lanxi.Tests.EditMode
                 serializedAsset.FindProperty("m_AllowPostProcessAlphaOutput").boolValue,
                 Is.True,
                 "URP 17 otherwise replaces the output alpha channel with 1.");
+
+            var rendererList = serializedAsset.FindProperty("m_RendererDataList");
+            Assert.That(rendererList, Is.Not.Null);
+            Assert.That(rendererList.arraySize, Is.EqualTo(1));
+            var renderer = rendererList
+                .GetArrayElementAtIndex(0)
+                .objectReferenceValue;
+            Assert.That(renderer, Is.Not.Null);
+            Assert.That(
+                AssetDatabase.GetAssetPath(renderer),
+                Is.EqualTo(
+                    "Assets/Live2D/Cubism/Rendering/URP/CubismURPRenderer.asset"));
         }
     }
 }

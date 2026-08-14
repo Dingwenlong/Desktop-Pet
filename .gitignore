@@ -13,6 +13,11 @@ src/LanxiDesktop/*.sln
 src/LanxiDesktop/*.slnx
 src/LanxiDesktop/.vs/
 src/LanxiDesktop/Assets/Live2D/
+src/LanxiDesktop/Assets/Live2D.meta
+src/LanxiDesktop/Assets/csc.rsp
+src/LanxiDesktop/Assets/csc.rsp.meta
+src/LanxiDesktop/Assets/mcs.rsp
+src/LanxiDesktop/Assets/mcs.rsp.meta
 *.user
 *.pidb
 *.booproj

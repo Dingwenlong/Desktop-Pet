@@ -43,7 +43,7 @@ This file records only verified identities and restore policy. Installers, SDK/C
 
 ## Unity Editor
 
-- Active compatibility trial: `6000.5.8f1`; exact-version policy.
+- Active Phase 1 baseline: `6000.5.8f1`; exact-version policy.
 - Installed path: `C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe`
 - Product version: `6000.5.8f1_5cb7df797b7d`
 - Authenticode status: `Valid`
@@ -52,15 +52,28 @@ This file records only verified identities and restore policy. Installers, SDK/C
 - Required Windows playback engine: present at `Editor\Data\PlaybackEngines\windowsstandalonesupport`.
 - Additional WebGL support is installed but is not required by Lanxi Phase 1.
 - Minimal batch launch: exit code `0`; engine initialized as `6000.5.8f1`; licensing client ultimately connected and updated successfully.
-- Compatibility status: provisional until URP project creation, Cubism R5 import/sample rendering, D3D11 transparent overlay, Windows x64 build, and smoke tests pass.
-- Fallback: install official Live2D-tested Unity `6000.3.11f1` if a version-sensitive gate fails.
+- Compatibility status: Cubism R5 now compiles and loads its Koharu scene through the repository-owned compatibility patch described below. Windows x64 build and bounded smoke evidence remain pending.
+- Installed inactive fallback: Unity `6000.3.11f1` at `C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe`; installed executable SHA-256 `CFAE9A4460EF379A69C6EC7EC9E010A42D4D020263D5F11DE1E20F9C96BE12A5`. It remains available but is not the active project baseline.
 
 ## Cubism SDK for Unity
 
 - Official SDK page: `https://www.live2d.com/en/sdk/download/unity/`
-- Planned local restore path: `.local/sdk/CubismSdkForUnity-5-r.5.unitypackage`
-- Planned imported path: `src/LanxiDesktop/Assets/Live2D/`
-- Package release, SHA-256, included license filenames, and acceptance date: pending the separate Phase 1 Task 9 user license checkpoint.
+- Package channel: stable URP release; not beta and not BiRP.
+- Verified package release: `5-r.5` (`2026-04-02`).
+- Local restore path: `.local/sdk/CubismSdkForUnity-5-r.5.unitypackage`
+- File size: `20,780,340` bytes.
+- SHA-256: `C9AC920B3A7359DC9EBE4EC0E9AD3C50367D615BDAEBA3FC028141E90D45A0A1`
+- Version evidence: package `Assets/Live2D/Cubism/CHANGELOG.md` begins its applicable release section with `5-r.5` dated `2026-04-02`.
+- Included top-level notices: `Assets/Live2D/Cubism/LICENSE.md`, `Assets/Live2D/Cubism/NOTICE.md`, and `Assets/Live2D/Cubism/NOTICE.ja.md`.
+- Included native-plugin notices: `Assets/Live2D/Cubism/Plugins/LICENSE.md`, `Assets/Live2D/Cubism/Plugins/README.md`, and `Assets/Live2D/Cubism/Plugins/README.ja.md`.
+- Download agreement completed by the user: `2026-08-14`.
+- Imported path: `src/LanxiDesktop/Assets/Live2D/` (local and Git-ignored).
+- Official Phase 1 sample gate: exactly one package prefab at `Assets/Live2D/Cubism/Samples/Models/Koharu/Koharu.prefab`.
+- Package-declared Unity development environments: `6000.3.11f1` and `6000.0.71f1`; this is not an upstream declaration of Unity 6.5 support.
+- Unity `6000.5.8f1` unmodified import result: seven SDK editor-script `CS0619` errors because `Object.GetInstanceID()` and `AssetDatabase.GetAssetPath(int)` became obsolete errors.
+- Local compatibility policy: `third-party-patches/CubismSdkForUnity-5-r.5-unity-6.5.patch` replaces the obsolete asset-path overload and derives Cubism's required legacy 32-bit motion identifier from the persistent asset GUID plus local file ID using a defined FNV-1a transform. It does not cast `EntityId`, use `EntityId.GetHashCode()`, or change Cubism runtime/Core bytes.
+- Reproducible restore: after importing the exact verified package, run `scripts/restore/Apply-CubismUnity65Compatibility.ps1`. The script validates release `5-r.5`, applies the patch once, recognizes an already-patched tree, and fails closed on any other vendor state.
+- Unity `6000.5.8f1` verified result after compatibility: scene generation succeeded; EditMode `31/31` and PlayMode `1/1` passed; no `DllNotFoundException` or `EntryPointNotFoundException` appeared in the PlayMode log.
 
 ## Policy
 

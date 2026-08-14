@@ -125,6 +125,22 @@ namespace Lanxi.Desktop.Overlay
                 checked(rect.Bottom - rect.Top));
         }
 
+        public void MoveTo(DesktopPoint topLeft)
+        {
+            EnsureWindows();
+            if (!NativeMethods.SetWindowPos(
+                    GetMainWindowHandle(),
+                    HwndTopmost,
+                    topLeft.X,
+                    topLeft.Y,
+                    0,
+                    0,
+                    SwpNoSize | SwpNoActivate))
+            {
+                ThrowLastError("SetWindowPos");
+            }
+        }
+
         private IntPtr GetMainWindowHandle()
         {
             for (var attempt = 0; attempt < handleAttempts; attempt++)
