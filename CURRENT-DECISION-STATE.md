@@ -1,9 +1,9 @@
 # CURRENT DECISION STATE
 
-- Updated: `2026-08-14T19:04:05+08:00`
+- Updated: `2026-08-14T19:14:57+08:00`
 - Project root: `D:\Devs\Live2D`
 - Branch: `feature/lanxi-phase1`
-- Active gate: `Phase 1 / Task 8 elastic habitat lifecycle and recovery logic`
+- Active gate: `Phase 1 / Task 9 local Cubism R5 restore and official sample scene`
 - State policy: replace stale facts in place; keep only facts that can change the next action.
 
 ## Current Objective
@@ -31,11 +31,11 @@ Prove that Unity `6000.5.8f1` can support the Phase 1 Cubism/Win32 desktop-compa
 | E6 | Live2D publishes Unity `6000.3.11f1` as an R5 development environment; this is fallback evidence, not proof that 6.5 is incompatible. | Official Cubism Unity Components R5 development-environment listing recorded in `docs\third-party\live2d.md`. |
 | E7 | Unity 6.5 builds and runs the repaired D3D11 overlay with SDR alpha processing and frameless Win32 styles. | Rebuild log ends `Build Successful`; `.local\evidence\unity-6.5-task7-alpha-chrome-green.xml` has `23` passed and `0` failed; `UniversalRP.asset` has HDR off and Alpha Processing on. |
 | E8 | Unlocked-desktop visual composition and real Smart click behavior pass on the GT 740 without capturing the full desktop. | `.local\evidence\unity-6.5-overlay-repaired-first-frame.png` shows the safe target label through the transparent region with opaque cyan proof content and no title bar. `.local\evidence\unity-6.5-smart-click-matrix.json` is `Passed`: outside style `0x000800A8` hit only the safe target and incremented it once; inside style `0x00080088` hit Unity and left the target count at one; cursor restoration is true. |
+| E9 | Task 8 habitat transitions and critically damped physical-pixel following are deterministic under bounded frame steps. | `.local\evidence\unity-6.5-task8-final.xml` has `31` passed and `0` failed, including continuous detach timing, flicker guards, ordered return states, monotonic no-overshoot following, 500ms stall clamping, and work-area-diagonal recovery snap. |
 
 ## Unresolved Decision Facts
 
 - Whether Cubism SDK for Unity R5 imports and renders its official sample under Unity `6000.5.8f1`.
-- Whether elastic detach, free-desktop, notice, return, damping, and display-recovery transitions satisfy Task 8 invariants.
 - Whether the Windows x64 build and bounded smoke matrix pass.
 - Exact accepted Cubism SDK R5 package revision, hash, and license files; restore remains closed until Task 9.
 
@@ -49,20 +49,20 @@ P(H_i | E) = P(E | H_i) P(H_i) / sum_j(P(E | H_j) P(H_j))
 
 The values are explicit engineering decision weights, not population measurements. A hard-constraint violation forces posterior probability to zero.
 
-Evidence set: `E = {E1..E8}`.
+Evidence set: `E = {E1..E9}`.
 
 | Hypothesis | Immediate action | Prior | Likelihood | Posterior |
 |---|---|---:|---:|---:|
-| H1 | Keep Unity 6.5, commit the verified overlay repair, and implement Task 8 from failing pure-logic tests. | 0.90 | 0.99 | **99.33%** |
-| H2 | Install Unity `6000.3.11f1` now despite the completed 6.5 overlay gate. | 0.08 | 0.05 | 0.45% |
-| H3 | Skip Task 8 lifecycle invariants and jump directly to Cubism restore. | 0.02 | 0.10 | 0.22% |
+| H1 | Keep Unity 6.5, commit Task 8, and restore the exact official Cubism R5 sample locally for Task 9. | 0.92 | 0.95 | **99.32%** |
+| H2 | Install Unity `6000.3.11f1` before attempting the official R5 sample on 6.5. | 0.06 | 0.10 | 0.68% |
+| H3 | Skip the official sample compatibility gate and begin Lanxi model production. | 0.02 | 0 | 0% |
 
-Weights: `0.891`, `0.004`, `0.002`; normalization total `0.897`.
+Weights: `0.874`, `0.006`, `0`; normalization total `0.880`.
 
-**Decision:** H1. Task 7 is closed on Unity 6.5. Do not install 6.3; continue with the deterministic Task 8 habitat lifecycle before restoring Cubism in Task 9.
+**Decision:** H1. Tasks 7 and 8 are closed on Unity 6.5. Do not install 6.3; test the exact official Cubism R5 sample on 6.5 before any fallback decision or Lanxi model work.
 
 ## Next Checkpoint
 
-1. Verify Task 7 repair delivery hygiene and commit `fix: preserve transparent overlay alpha`.
-2. Write failing Task 8 state-machine and critically damped follower tests.
-3. Keep Cubism restore closed until Task 8 passes; install Unity 6.3 only for a later evidenced version-sensitive incompatibility.
+1. Verify Task 8 delivery hygiene and commit `feat: add elastic habitat lifecycle`.
+2. Resolve the exact official Cubism R5 package, license files, and checksum into `.local` only, then import without activating Cubism PRO.
+3. Generate and test the single official sample scene under Unity 6.5; install Unity 6.3 only for an evidenced version-sensitive failure.
