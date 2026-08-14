@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "targetProcessNames": ["ChatGPT", "Codex"],
+  "preferredAnchors": ["RightBottom", "LeftBottom"],
+  "gapPixels": 12
+}
