@@ -73,5 +73,29 @@ namespace Lanxi.Tests.EditMode
             Assert.IsTrue((style & unmanagedStyle) != 0);
             Assert.IsFalse((style & WindowStylePolicy.WsExTransparent) != 0);
         }
+
+        [Test]
+        public void FramelessStyleRemovesDesktopChromeAndPreservesOtherBits()
+        {
+            const long unmanagedStyle = 0x02000000L;
+            var baseStyle = WindowStylePolicy.WsVisible |
+                            WindowStylePolicy.WsCaption |
+                            WindowStylePolicy.WsThickFrame |
+                            WindowStylePolicy.WsSystemMenu |
+                            WindowStylePolicy.WsMinimizeBox |
+                            WindowStylePolicy.WsMaximizeBox |
+                            unmanagedStyle;
+
+            var style = WindowStylePolicy.GetFramelessStyle(baseStyle);
+
+            Assert.IsTrue((style & WindowStylePolicy.WsPopup) != 0);
+            Assert.IsTrue((style & WindowStylePolicy.WsVisible) != 0);
+            Assert.IsTrue((style & unmanagedStyle) != 0);
+            Assert.IsFalse((style & WindowStylePolicy.WsCaption) != 0);
+            Assert.IsFalse((style & WindowStylePolicy.WsThickFrame) != 0);
+            Assert.IsFalse((style & WindowStylePolicy.WsSystemMenu) != 0);
+            Assert.IsFalse((style & WindowStylePolicy.WsMinimizeBox) != 0);
+            Assert.IsFalse((style & WindowStylePolicy.WsMaximizeBox) != 0);
+        }
     }
 }

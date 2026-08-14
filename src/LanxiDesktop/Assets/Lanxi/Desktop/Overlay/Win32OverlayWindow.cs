@@ -9,6 +9,7 @@ namespace Lanxi.Desktop.Overlay
 {
     public sealed class Win32OverlayWindow
     {
+        private const int GwlStyle = -16;
         private const int GwlExStyle = -20;
         private const uint SwpNoSize = 0x0001;
         private const uint SwpNoMove = 0x0002;
@@ -44,13 +45,24 @@ namespace Lanxi.Desktop.Overlay
         {
             EnsureWindows();
             var handle = GetMainWindowHandle();
-            var baseStyle = ReadExtendedStyle(handle);
-            var desiredStyle = WindowStylePolicy.GetExtendedStyle(
-                baseStyle,
+            var baseWindowStyle = ReadWindowStyle(handle, GwlStyle, "GWL_STYLE");
+            var baseExtendedStyle = ReadWindowStyle(
+                handle,
+                GwlExStyle,
+                "GWL_EXSTYLE");
+            var desiredWindowStyle = WindowStylePolicy.GetFramelessStyle(
+                baseWindowStyle);
+            var desiredExtendedStyle = WindowStylePolicy.GetExtendedStyle(
+                baseExtendedStyle,
                 mode,
                 pointerInsideHitRegion);
 
-            WriteExtendedStyle(handle, desiredStyle);
+            WriteWindowStyle(handle, GwlStyle, "GWL_STYLE", desiredWindowStyle);
+            WriteWindowStyle(
+                handle,
+                GwlExStyle,
+                "GWL_EXSTYLE",
+                desiredExtendedStyle);
             if (!NativeMethods.SetWindowPos(
                     handle,
                     HwndTopmost,
@@ -82,7 +94,19 @@ namespace Lanxi.Desktop.Overlay
         public long ReadExtendedStyle()
         {
             EnsureWindows();
-            return ReadExtendedStyle(GetMainWindowHandle());
+            return ReadWindowStyle(
+                GetMainWindowHandle(),
+                GwlExStyle,
+                "GWL_EXSTYLE");
+        }
+
+        public long ReadStandardStyle()
+        {
+            EnsureWindows();
+            return ReadWindowStyle(
+                GetMainWindowHandle(),
+                GwlStyle,
+                "GWL_STYLE");
         }
 
         public DesktopRect GetBounds()
@@ -126,36 +150,45 @@ namespace Lanxi.Desktop.Overlay
                 $"{handleAttempts} bounded attempts.");
         }
 
-        private static long ReadExtendedStyle(IntPtr handle)
+        private static long ReadWindowStyle(
+            IntPtr handle,
+            int index,
+            string styleName)
         {
             NativeMethods.SetLastError(0);
             var value = IntPtr.Size == 8
-                ? NativeMethods.GetWindowLongPtr64(handle, GwlExStyle)
-                : NativeMethods.GetWindowLong32(handle, GwlExStyle);
+                ? NativeMethods.GetWindowLongPtr64(handle, index)
+                : NativeMethods.GetWindowLong32(handle, index);
             var error = Marshal.GetLastWin32Error();
             if (value == IntPtr.Zero && error != 0)
             {
                 throw new Win32Exception(
                     error,
-                    $"GetWindowLongPtr failed; LastWin32Error={error}.");
+                    $"GetWindowLongPtr({styleName}) failed; " +
+                    $"LastWin32Error={error}.");
             }
 
-            return unchecked((uint)value.ToInt32());
+            return unchecked((uint)value.ToInt64());
         }
 
-        private static void WriteExtendedStyle(IntPtr handle, long style)
+        private static void WriteWindowStyle(
+            IntPtr handle,
+            int index,
+            string styleName,
+            long style)
         {
             var nativeStyle = new IntPtr(unchecked((int)(uint)style));
             NativeMethods.SetLastError(0);
             var previous = IntPtr.Size == 8
-                ? NativeMethods.SetWindowLongPtr64(handle, GwlExStyle, nativeStyle)
-                : NativeMethods.SetWindowLong32(handle, GwlExStyle, nativeStyle);
+                ? NativeMethods.SetWindowLongPtr64(handle, index, nativeStyle)
+                : NativeMethods.SetWindowLong32(handle, index, nativeStyle);
             var error = Marshal.GetLastWin32Error();
             if (previous == IntPtr.Zero && error != 0)
             {
                 throw new Win32Exception(
                     error,
-                    $"SetWindowLongPtr failed; LastWin32Error={error}.");
+                    $"SetWindowLongPtr({styleName}) failed; " +
+                    $"LastWin32Error={error}.");
             }
         }
 

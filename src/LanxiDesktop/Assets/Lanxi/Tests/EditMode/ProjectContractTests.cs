@@ -33,5 +33,23 @@ namespace Lanxi.Tests.EditMode
             Assert.That(PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone),
                 Is.EqualTo(ScriptingImplementation.Mono2x));
         }
+
+        [Test]
+        public void UniversalRenderPipelinePreservesSdrAlphaOutput()
+        {
+            var pipelineAsset = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(
+                "Assets/Settings/UniversalRP.asset");
+            Assert.That(pipelineAsset, Is.Not.Null);
+
+            var serializedAsset = new SerializedObject(pipelineAsset);
+            Assert.That(
+                serializedAsset.FindProperty("m_SupportsHDR").boolValue,
+                Is.False,
+                "SDR RGBA8 is required so the desktop compositor receives alpha.");
+            Assert.That(
+                serializedAsset.FindProperty("m_AllowPostProcessAlphaOutput").boolValue,
+                Is.True,
+                "URP 17 otherwise replaces the output alpha channel with 1.");
+        }
     }
 }

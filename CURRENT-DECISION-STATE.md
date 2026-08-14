@@ -1,9 +1,9 @@
 # CURRENT DECISION STATE
 
-- Updated: `2026-08-14T18:16:24+08:00`
+- Updated: `2026-08-14T19:04:05+08:00`
 - Project root: `D:\Devs\Live2D`
 - Branch: `feature/lanxi-phase1`
-- Active gate: `Phase 1 / Task 7 unlocked-desktop visual and click confirmation`
+- Active gate: `Phase 1 / Task 8 elastic habitat lifecycle and recovery logic`
 - State policy: replace stale facts in place; keep only facts that can change the next action.
 
 ## Current Objective
@@ -29,12 +29,13 @@ Prove that Unity `6000.5.8f1` can support the Phase 1 Cubism/Win32 desktop-compa
 | E4 | The reproducible desktop-project contract is green on Unity 6.5: Linear, background execution, windowed Win64, Mono, D3D11 only, and BitBlt swapchain. | `.local\evidence\unity-6.5-task4-green.xml`: `2` passed, `0` failed; setup log reports successful self-verification. |
 | E5 | Target-window selection and live Win32 enumeration use content-free metadata only. | `.local\evidence\unity-6.5-task6-final.xml`: `13` passed, `0` failed; `.local\logs\window-audit-20260814-095739.log` contains only allowed process name, bounds, visibility, minimized/foreground state, and DPI, and its forbidden-field/schema checks passed. |
 | E6 | Live2D publishes Unity `6000.3.11f1` as an R5 development environment; this is fallback evidence, not proof that 6.5 is incompatible. | Official Cubism Unity Components R5 development-environment listing recorded in `docs\third-party\live2d.md`. |
-| E7 | Unity 6.5 builds and runs the local D3D11 overlay proof; managed style bits and Smart switching work at runtime. | Build log ends `Build Successful`; EXE SHA-256 `ED6BDA55AD55566D1C4E1AF4498A0907FC2A7545A77A1651D08AC01026F402D3`; `.local\evidence\unity-6.5-task7-final.xml` has `21` passed and `0` failed. Runtime probes observed Interactive `0x00080188`, Passthrough `0x000801A8`, and Smart toggling between them as the cursor entered/left the conservative region. |
+| E7 | Unity 6.5 builds and runs the repaired D3D11 overlay with SDR alpha processing and frameless Win32 styles. | Rebuild log ends `Build Successful`; `.local\evidence\unity-6.5-task7-alpha-chrome-green.xml` has `23` passed and `0` failed; `UniversalRP.asset` has HDR off and Alpha Processing on. |
+| E8 | Unlocked-desktop visual composition and real Smart click behavior pass on the GT 740 without capturing the full desktop. | `.local\evidence\unity-6.5-overlay-repaired-first-frame.png` shows the safe target label through the transparent region with opaque cyan proof content and no title bar. `.local\evidence\unity-6.5-smart-click-matrix.json` is `Passed`: outside style `0x000800A8` hit only the safe target and incremented it once; inside style `0x00080088` hit Unity and left the target count at one; cursor restoration is true. |
 
 ## Unresolved Decision Facts
 
 - Whether Cubism SDK for Unity R5 imports and renders its official sample under Unity `6000.5.8f1`.
-- Whether unlocked-desktop visual composition is transparent and real clicks pass/land correctly on the current GT 740 driver. The attempted screenshot captured the Windows lock screen, so it is explicitly not PASS evidence.
+- Whether elastic detach, free-desktop, notice, return, damping, and display-recovery transitions satisfy Task 8 invariants.
 - Whether the Windows x64 build and bounded smoke matrix pass.
 - Exact accepted Cubism SDK R5 package revision, hash, and license files; restore remains closed until Task 9.
 
@@ -48,20 +49,20 @@ P(H_i | E) = P(E | H_i) P(H_i) / sum_j(P(E | H_j) P(H_j))
 
 The values are explicit engineering decision weights, not population measurements. A hard-constraint violation forces posterior probability to zero.
 
-Evidence set: `E = {E1..E7}`.
+Evidence set: `E = {E1..E8}`.
 
 | Hypothesis | Immediate action | Prior | Likelihood | Posterior |
 |---|---|---:|---:|---:|
-| H1 | Keep Unity 6.5, commit the verified overlay source, and obtain the missing unlocked-desktop visual/click evidence. | 0.80 | 0.95 | **97.44%** |
-| H2 | Install Unity `6000.3.11f1` now despite no evidenced 6.5 failure. | 0.15 | 0.10 | 1.92% |
-| H3 | Treat style/build success as full transparency proof and skip the visual gate. | 0.05 | 0.10 | 0.64% |
+| H1 | Keep Unity 6.5, commit the verified overlay repair, and implement Task 8 from failing pure-logic tests. | 0.90 | 0.99 | **99.33%** |
+| H2 | Install Unity `6000.3.11f1` now despite the completed 6.5 overlay gate. | 0.08 | 0.05 | 0.45% |
+| H3 | Skip Task 8 lifecycle invariants and jump directly to Cubism restore. | 0.02 | 0.10 | 0.22% |
 
-Weights: `0.760`, `0.015`, `0.005`; normalization total `0.780`.
+Weights: `0.891`, `0.004`, `0.002`; normalization total `0.897`.
 
-**Decision:** H1. Unity 6.5 has no demonstrated compatibility failure, so do not install 6.3. Preserve the verified Task 7 implementation, then rerun only the visual/click matrix after the normal desktop is unlocked.
+**Decision:** H1. Task 7 is closed on Unity 6.5. Do not install 6.3; continue with the deterministic Task 8 habitat lifecycle before restoring Cubism in Task 9.
 
 ## Next Checkpoint
 
-1. Verify Task 7 delivery hygiene and commit `feat: add transparent desktop overlay policy`.
-2. On an unlocked desktop, run the local proof over a safe checkerboard and explicitly check transparency, Passthrough clicks, Interactive clicks, Smart inside/outside, and Alt-Tab behavior.
-3. If the visual matrix passes, close Task 7 and continue Task 8. If it fails, capture the exact invariant and diagnose whether it is version-sensitive before installing 6.3.
+1. Verify Task 7 repair delivery hygiene and commit `fix: preserve transparent overlay alpha`.
+2. Write failing Task 8 state-machine and critically damped follower tests.
+3. Keep Cubism restore closed until Task 8 passes; install Unity 6.3 only for a later evidenced version-sensitive incompatibility.

@@ -42,6 +42,7 @@ namespace Lanxi.Editor
             PlayerSettings.SetScriptingBackend(
                 NamedBuildTarget.Standalone,
                 ScriptingImplementation.Mono2x);
+            ConfigureUniversalRenderPipelineForAlpha();
 
             AssetDatabase.SaveAssets();
             VerifyAppliedSettings();
@@ -52,6 +53,18 @@ namespace Lanxi.Editor
         {
             var graphicsApis =
                 PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64);
+            var pipelineAsset = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(
+                "Assets/Settings/UniversalRP.asset");
+            if (pipelineAsset == null)
+            {
+                throw new InvalidOperationException(
+                    "The UniversalRP asset is required for the desktop prototype.");
+            }
+
+            var serializedPipelineAsset = new SerializedObject(pipelineAsset);
+            var supportsHdr = serializedPipelineAsset.FindProperty("m_SupportsHDR");
+            var alphaProcessing = serializedPipelineAsset.FindProperty(
+                "m_AllowPostProcessAlphaOutput");
 
             if (PlayerSettings.colorSpace != ColorSpace.Linear ||
                 !PlayerSettings.runInBackground ||
@@ -65,12 +78,42 @@ namespace Lanxi.Editor
                 EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64 ||
                 graphicsApis.Length != 1 ||
                 graphicsApis[0] != GraphicsDeviceType.Direct3D11 ||
+                supportsHdr == null ||
+                supportsHdr.boolValue ||
+                alphaProcessing == null ||
+                !alphaProcessing.boolValue ||
                 PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone) !=
                 ScriptingImplementation.Mono2x)
             {
                 throw new InvalidOperationException(
                     "Lanxi desktop prototype project settings failed verification.");
             }
+        }
+
+        private static void ConfigureUniversalRenderPipelineForAlpha()
+        {
+            var pipelineAsset = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(
+                "Assets/Settings/UniversalRP.asset");
+            if (pipelineAsset == null)
+            {
+                throw new InvalidOperationException(
+                    "The UniversalRP asset is required for the desktop prototype.");
+            }
+
+            var serializedPipelineAsset = new SerializedObject(pipelineAsset);
+            var supportsHdr = serializedPipelineAsset.FindProperty("m_SupportsHDR");
+            var alphaProcessing = serializedPipelineAsset.FindProperty(
+                "m_AllowPostProcessAlphaOutput");
+            if (supportsHdr == null || alphaProcessing == null)
+            {
+                throw new InvalidOperationException(
+                    "The installed URP version does not expose the required alpha settings.");
+            }
+
+            supportsHdr.boolValue = false;
+            alphaProcessing.boolValue = true;
+            serializedPipelineAsset.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pipelineAsset);
         }
     }
 }
