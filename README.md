@@ -49,6 +49,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\toolchain\Run-Toolch
 
 Unity EditMode and PlayMode batch commands are defined in `docs\superpowers\plans\2026-08-14-lanxi-phase-1-runtime-prototype.md` after the Unity project exists.
 
+Safe-verification script contracts:
+
+```powershell
+Get-ChildItem .\tests\verification\*.ps1 | ForEach-Object {
+  powershell -NoProfile -ExecutionPolicy Bypass -File $_.FullName
+  if ($LASTEXITCODE -ne 0) { throw "Verification contract failed: $($_.Name)" }
+}
+```
+
+## Temporary Runtime Verification Options
+
+The built prototype accepts two session-only verification overrides:
+
+- `--lanxi-target-process=<process-name>` replaces the production target allowlist for that process launch.
+- `--lanxi-mode=Interactive|FullClickThrough|Smart` selects the interaction policy; `FullClickThrough` maps to the internal passthrough mode.
+
+`--lanxi-metrics` additionally writes one `LANXI_METRICS` frame window per second. These values are not persisted. Duplicate, malformed, and unknown `--lanxi-*` options fail before any window style is changed. `--lanxi-capture-frame=<absolute-path>` remains reserved for the bounded camera-only smoke capture.
+
 ## Build Prototype
 
 The deterministic Windows x64 builder writes only to `artifacts\phase-1`, which remains untracked. The one-worker flags avoid an observed transient Unity 6.5 `MovedFromExtractor` race during a clean player build.
@@ -67,13 +85,35 @@ Run the bounded smoke check after building. Its screenshot is exported by Unity 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\verification\Test-LanxiPhase1Prototype.ps1 `
-  -ExecutablePath .\artifacts\phase-1\LanxiPrototype.exe `
-  -TargetProcessNames ChatGPT,Codex
+  -ExecutablePath .\artifacts\phase-1\LanxiPrototype.exe
 ```
+
+The smoke script defaults to the deliberately absent `LanxiPhase1TargetMissing` process. It does not enumerate or capture real application windows.
+
+Run the scripted desktop matrix against the uniquely named local checkerboard target:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\verification\Test-LanxiPhase1ManualMatrix.ps1 `
+  -ExecutablePath .\artifacts\phase-1\LanxiPrototype.exe
+```
+
+Run the only performance command that can close the Phase 1 budget gate:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\verification\Test-LanxiPhase1Performance.ps1 `
+  -ExecutablePath .\artifacts\phase-1\LanxiPrototype.exe `
+  -DurationSeconds 600
+```
+
+A shorter value from 15 through 599 seconds is a diagnostic canary and is always recorded as `Canary`, never `Passed`.
+
+The manual and performance scripts compile and control only `.local\tools\LanxiPhase1Target.exe`, verify its executable path and PID before mutation, prefer the secondary display, and clean up only exact owned processes. Manual captures are accepted only after the local cyan checkerboard and rendered pet are both visible.
 
 ## Local Evidence
 
-Installers, SDK packages, Unity generated folders, logs, screenshots, smoke-test output, and performance evidence stay under `.local` or `artifacts`. Do not copy them into source or delivery documentation. `CURRENT-DECISION-STATE.md` retains only the minimum verified facts required for the active decision.
+Installers, SDK packages, Unity generated folders, logs, screenshots, smoke-test output, and performance evidence stay under `.local` or `artifacts`. Key Phase 1 outputs are `.local\evidence\phase-1-smoke.json`, `.local\evidence\phase-1-manual.json`, `.local\evidence\phase-1-performance.json`, and the Unity test XML files. Do not copy generated evidence into source or delivery documentation. `CURRENT-DECISION-STATE.md` retains only the minimum verified facts required for the active decision.
 
 ## Licenses
 

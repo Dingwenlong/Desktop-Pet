@@ -1,40 +1,37 @@
 # CURRENT DECISION STATE
 
-- Updated: `2026-08-14T20:26:41+08:00`
+- Updated: `2026-08-14T22:32:33+08:00`
 - Project root: `D:\Devs\Live2D`
 - Branch: `feature/lanxi-phase1`
-- Verified base HEAD: `4ffafe67a6ff`
-- Active gate: `Phase 1 / Task 10 manual matrix and preliminary performance proof`
-- State policy: replace stale facts in place; retain only facts that can change the next action.
+- Evidence-bound source base: `87e7baee2f89`
+- Active gate: `Phase 1 retained / Unity 6.5 performance remediation`
+- State policy: keep only current facts that can change the next action.
 
 ## Current Objective
 
-Close the remaining manual visual and preliminary performance checks for the official Koharu-based Unity `6000.5.8f1` prototype. Do not begin Lanxi art or rigging until the runtime gate passes.
+Bring the official Koharu-based runtime prototype within the approved idle performance budget without weakening visual-quality or privacy constraints. Do not begin Lanxi art, rigging, or Cubism PRO activation until the full Phase 1 gate passes.
 
 ## Hard Constraints
 
-- Unity 6.5 is the active baseline; Unity 6.3 remains installed but inactive.
-- Cubism SDK/Core/sample bytes stay ignored; only provenance, source integration, and the reproducible compatibility patch are tracked.
-- Do not inspect, capture, modify, or inject into ChatGPT/Codex UI or content. Window integration is limited to process identity and OS window metadata.
-- Do not activate the Cubism PRO trial.
+- Unity `6000.5.8f1` remains active; installed Unity `6000.3.11f1` is an inactive fallback, not yet an evidence-backed replacement.
+- Cubism SDK/Core/Koharu bytes remain ignored. Cubism Editor stays on FREE; do not activate PRO.
+- Verification may control only the uniquely named local safe target and exact owned PIDs. It must not inspect, capture, or mutate ChatGPT/Codex.
+- Gate thresholds remain: steady working set `<= 600 MB`, average CPU `<= 5%`, aggregate FPS `>= 29`, and at least `95%` of one-second windows at `>= 27` frames.
+- The current Koharu sample is a runtime proof asset, not the approved Lanxi character design.
 
-## Decision Evidence
+## Current Evidence
 
-| ID | Current fact | Verifiable evidence |
+| ID | Decision-relevant fact | Verifiable evidence |
 |---|---|---|
-| E1 | Tasks 1-8 passed on Unity `6000.5.8f1`, including D3D11 transparency, frameless overlay, Smart click behavior, content-free window detection, placement, and habitat recovery. | Commits through `4ffafe6`; `.local\evidence\unity-6.5-task8-final.xml` has `31/31` passed; `.local\evidence\unity-6.5-smart-click-matrix.json` is `Passed`. |
-| E2 | Official stable URP Cubism `5-r.5` is restored locally with exactly one Koharu prefab. | Package SHA-256 `C9AC920B3A7359DC9EBE4EC0E9AD3C50367D615BDAEBA3FC028141E90D45A0A1`; `docs\third-party\live2d.md`. |
-| E3 | Unmodified R5 fails on 6.5 with seven obsolete-API errors; the local patch removes only those editor API incompatibilities while preserving Cubism's integer motion-ID protocol. | `.local\logs\cubism-r5-import-unity-6.5.log`; `third-party-patches\CubismSdkForUnity-5-r.5-unity-6.5.patch`; restore script round-trip returned byte-identical patched files. |
-| E4 | Unity 6.5 generated `Phase1Prototype` with one official Koharu model and the desktop bootstrap. | `.local\logs\unity-6.5-task9-build-scene.log` exits `0`; generated scene is tracked while `Assets\Live2D` remains ignored. |
-| E5 | The generated scene and native Cubism runtime load under Unity 6.5. | `.local\evidence\unity-6.5-task9-editmode.xml` is `31/31`; `.local\evidence\unity-6.5-task9-playmode.xml` is `1/1`; PlayMode log has no native-plugin load exception. |
-| E6 | The deterministic Unity 6.5 Windows x64 build succeeds when the build worker count is constrained to one; the earlier parallel attempt failed transiently in Unity's own `MovedFromExtractor`, and replaying that exact internal command succeeded. | `.local\logs\unity-6.5-task10-build-final.log`; executable SHA-256 `ED6BDA55AD55566D1C4E1AF4498A0907FC2A7545A77A1651D08AC01026F402D3`. |
-| E7 | The built prototype starts on D3D11 and reaches all required overlay styles without elevation. | `.local\evidence\phase-1-smoke.json`: `Passed`, startup `4723 ms`, working set `198426624` bytes, style `0x000800A8`, layered/tool-window/topmost all true. |
-| E8 | Unity's own camera capture shows the full Koharu model and cannot include desktop or target-window content. | `.local\evidence\phase-1-first-frame.png`; `580 x 1030`; `.local\logs\phase-1-smoke-20260814-124643052.log` identifies Unity `6000.5.8f1`, D3D11, and GeForce GT 740. |
+| E1 | Cubism SDK for Unity `5-r.5` runs on Unity `6000.5.8f1` with the tracked editor-only compatibility patch. SDK package SHA-256 is `C9AC920B3A7359DC9EBE4EC0E9AD3C50367D615BDAEBA3FC028141E90D45A0A1`; patch SHA-256 is `417BFFDEC6B2BAD0C05A8F436A1D7D2D31626DAB5E88721A191BC83D4569A132`. | `docs\third-party\live2d.md`; `third-party-patches\CubismSdkForUnity-5-r.5-unity-6.5.patch` |
+| E2 | Final automated Unity regression passes: EditMode `57/57`, PlayMode `1/1`. The deterministic one-worker Windows x64 build succeeds. | `.local\evidence\unity-6.5-safe-runtime-final-editmode.xml`; `.local\evidence\unity-6.5-safe-runtime-final-playmode.xml`; `.local\logs\unity-6.5-safe-runtime-final-build.log` |
+| E3 | Built artifact SHA-256 is `ED6BDA55AD55566D1C4E1AF4498A0907FC2A7545A77A1651D08AC01026F402D3`. Safe smoke passes in `4571 ms`, working set `196321280` bytes, style `0x000800A8`; layered/tool-window/topmost are true, the runtime target is `LanxiPhase1TargetMissing`, and zero target windows were inspected. | `.local\evidence\phase-1-smoke.json`; `.local\evidence\phase-1-first-frame.png` |
+| E4 | Safe desktop matrix passes `14/14`: Interactive, FullClickThrough, Smart inside/outside, move, resize, minimize, restore, new PID recovery, missing target, clean Unity exit, and primary plus one secondary monitor at DPI `96`. No item is unavailable; no owned process remains. | `.local\evidence\phase-1-manual.json`; `.local\evidence\phase-1-manual-*.png` |
+| E5 | Full `600`-second gate has `600/600` responsive samples and `601` frame windows. Memory passes at `207970304` bytes peak, but CPU fails at `6.938176%`, aggregate FPS fails at `20.376535`, and only `9/601` windows (`1.4975%`) reach 27 frames. Cleanup has zero errors. Hardware is NVIDIA GeForce GT 740 using D3D11. | `.local\evidence\phase-1-performance.json`; corresponding `.local\logs\phase-1-performance-player-*.log` |
 
-## Unresolved Decision Facts
+## Blocking Invariant
 
-- Whether real desktop composition with the Koharu build passes the full manual matrix across available monitors and DPI modes; the existing local compositor capture was inconclusive because its test-background coordinates were not aligned on the secondary display.
-- Whether the sample holds the 10-minute CPU, working-set, and frame-stability budget.
+Gate 1 remains open solely because the full performance run fails three fixed thresholds: CPU, aggregate FPS, and per-window frame stability. Automated correctness, build, safe smoke, memory, responsiveness, transparency, interaction, lifecycle, DPI, and cleanup checks pass. Starting Lanxi production art now remains disallowed.
 
 ## Bayesian Next Action
 
@@ -44,20 +41,20 @@ For mutually exclusive actions:
 P(H_i | E) = P(E | H_i) P(H_i) / sum_j(P(E | H_j) P(H_j))
 ```
 
-The values are explicit engineering decision weights, not population measurements. A hard-constraint violation forces posterior probability to zero.
+These are explicit engineering decision weights, not population estimates. Hard-constraint violations receive zero likelihood.
 
-| Hypothesis | Immediate action | Prior | Likelihood | Posterior |
-|---|---|---:|---:|---:|
-| H1 | Keep Unity 6.5 and finish the manual/performance checks. | 0.97 | 0.99 | **99.97%** |
-| H2 | Revert the active baseline to installed Unity 6.3 after the successful 6.5 build/smoke proof. | 0.02 | 0.015 | 0.03% |
-| H3 | Skip runtime proof and begin Lanxi art/rigging. | 0.01 | 0 | 0% |
+| Hypothesis | Immediate action | Prior | Likelihood of current evidence | Weight | Posterior |
+|---|---|---:|---:|---:|---:|
+| H1 | Profile and optimize the Unity 6.5 render/update path, then rerun canary and the full gate. | 0.78 | 0.90 | 0.702 | **88.64%** |
+| H2 | Run a controlled Unity 6.3 A/B only if profiling identifies a 6.5-specific bottleneck or quality-preserving 6.5 optimization is insufficient. | 0.20 | 0.45 | 0.090 | 11.36% |
+| H3 | Ignore the failed budget and begin Lanxi art/rigging. | 0.02 | 0 | 0 | 0% |
 
-Weights: `0.9603`, `0.0003`, `0`; normalization total `0.9606`.
+Normalization total: `0.792`.
 
-**Decision:** H1. Unity 6.5 has passed Cubism compile, scene generation, automated tests, Windows build, native loading, camera render, and bounded startup/style smoke checks. Keep 6.3 inactive and finish only the remaining manual/performance evidence.
+**Decision:** H1. Preserve Unity 6.5 and the fixed quality thresholds. Measure CPU/GPU cost by subsystem, make only quality-preserving runtime changes, use a short run only as a canary, and require a new `600`-second `Passed` result before Gate 1 closes. Unity 6.3 remains the bounded fallback experiment, not the next default action.
 
 ## Next Checkpoint
 
-1. Run the real-compositor manual matrix using only a dedicated safe background; fix the multi-monitor DPI alignment in the local evidence harness first.
-2. Measure 10-minute idle CPU, working set, and frame stability without activating or capturing ChatGPT/Codex.
-3. Recompute the Gate 1 decision; begin Lanxi art only if both checks pass.
+1. Produce a safe player profiling breakdown for render resolution, Cubism update/render, physics, window polling, and telemetry overhead.
+2. Apply the smallest quality-preserving optimization and require a canary trend toward `>= 29 FPS` and `<= 5%` CPU.
+3. Rerun the full 600-second gate only after the canary is credible; retain Gate 1 if any fixed threshold still fails.
