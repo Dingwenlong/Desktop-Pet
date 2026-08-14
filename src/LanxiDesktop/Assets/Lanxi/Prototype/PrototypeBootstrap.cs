@@ -12,7 +12,6 @@ namespace Lanxi.Prototype
 {
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
-        private static readonly string[] AllowedProcesses = { "ChatGPT", "Codex" };
         private static readonly DockAnchor[] DockPreference =
         {
             DockAnchor.RightBottom,
@@ -31,6 +30,8 @@ namespace Lanxi.Prototype
         private SmartClickThroughController clickThrough;
         private CriticallyDampedFollower follower;
         private DesktopRect followerWorkArea;
+        private IReadOnlyCollection<string> allowedProcesses;
+        private OverlayInteractionMode interactionMode;
         private IntPtr previousTarget;
         private WindowSnapshot target;
         private float nextWindowScan;
@@ -54,6 +55,8 @@ namespace Lanxi.Prototype
             }
 
             TransparentCameraConfigurator.Configure(camera);
+            var options = PrototypeRuntimeOptions.Parse(
+                Environment.GetCommandLineArgs());
             if (Application.isEditor)
             {
                 return;
@@ -64,22 +67,28 @@ namespace Lanxi.Prototype
                 throw new InvalidOperationException("Model root is not configured.");
             }
 
+            allowedProcesses = options.TargetProcessNames;
+            interactionMode = options.InteractionMode;
             windowSystem = new Win32WindowSystem();
             overlayWindow = new Win32OverlayWindow();
             clickThrough = new SmartClickThroughController(
                 overlayWindow,
                 new ModelBoundsHitRegion(modelRoot, camera, overlayWindow));
-            overlayWindow.Apply(OverlayInteractionMode.Smart, false);
+            overlayWindow.Apply(interactionMode, false);
+            if (options.EnableMetrics)
+            {
+                gameObject.AddComponent<PrototypePerformanceProbe>();
+            }
+
             runtimeReady = true;
 
             var renderers = modelRoot.GetComponentsInChildren<Renderer>(true);
             Debug.Log(
                 $"Phase 1 runtime ready: renderers={renderers.Length}; " +
                 $"orthographicSize={camera.orthographicSize}.");
-            var capturePath = GetCapturePath(Environment.GetCommandLineArgs());
-            if (!string.IsNullOrEmpty(capturePath))
+            if (!string.IsNullOrEmpty(options.CaptureFramePath))
             {
-                StartCoroutine(CaptureRenderedFrame(capturePath));
+                StartCoroutine(CaptureRenderedFrame(options.CaptureFramePath));
             }
         }
 
@@ -99,7 +108,7 @@ namespace Lanxi.Prototype
                     FollowTarget(target);
                 }
 
-                clickThrough.Poll(OverlayInteractionMode.Smart);
+                clickThrough.Poll(interactionMode);
             }
             catch (Exception exception)
             {
@@ -118,7 +127,7 @@ namespace Lanxi.Prototype
             nextWindowScan = Time.unscaledTime + 0.10f;
             target = selector.Select(
                 windowSystem.GetWindows(),
-                AllowedProcesses,
+                allowedProcesses,
                 previousTarget);
             previousTarget = target?.Handle ?? IntPtr.Zero;
         }
@@ -141,20 +150,6 @@ namespace Lanxi.Prototype
                 DockPreference).TopLeft;
             overlayWindow.MoveTo(
                 follower.Step(pet.TopLeft, desired, Time.unscaledDeltaTime));
-        }
-
-        private static string GetCapturePath(IEnumerable<string> arguments)
-        {
-            const string prefix = "--lanxi-capture-frame=";
-            foreach (var argument in arguments)
-            {
-                if (argument.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    return argument.Substring(prefix.Length).Trim('"');
-                }
-            }
-
-            return null;
         }
 
         private static IEnumerator CaptureRenderedFrame(string path)

@@ -20,12 +20,14 @@ namespace Lanxi.Prototype
         private PrototypeRuntimeOptions(
             string[] targetProcessNames,
             OverlayInteractionMode interactionMode,
-            bool enableMetrics)
+            bool enableMetrics,
+            string captureFramePath)
         {
             TargetProcessNames = Array.AsReadOnly(
                 (string[])targetProcessNames.Clone());
             InteractionMode = interactionMode;
             EnableMetrics = enableMetrics;
+            CaptureFramePath = captureFramePath;
         }
 
         public IReadOnlyList<string> TargetProcessNames { get; }
@@ -33,6 +35,8 @@ namespace Lanxi.Prototype
         public OverlayInteractionMode InteractionMode { get; }
 
         public bool EnableMetrics { get; }
+
+        public string CaptureFramePath { get; }
 
         public static PrototypeRuntimeOptions Parse(
             IEnumerable<string> arguments)
@@ -48,11 +52,14 @@ namespace Lanxi.Prototype
             var targetSeen = false;
             var modeSeen = false;
             var metricsSeen = false;
+            var captureSeen = false;
+            string captureFramePath = null;
 
             foreach (var argument in arguments)
             {
                 const string targetPrefix = "--lanxi-target-process=";
                 const string modePrefix = "--lanxi-mode=";
+                const string capturePrefix = "--lanxi-capture-frame=";
                 if (argument.StartsWith(
                         targetPrefix,
                         StringComparison.OrdinalIgnoreCase))
@@ -104,6 +111,29 @@ namespace Lanxi.Prototype
                     metricsSeen = true;
                 }
                 else if (argument.StartsWith(
+                             capturePrefix,
+                             StringComparison.OrdinalIgnoreCase))
+                {
+                    if (captureSeen)
+                    {
+                        throw new ArgumentException(
+                            "Duplicate camera capture option.",
+                            nameof(arguments));
+                    }
+
+                    var value = argument.Substring(capturePrefix.Length)
+                        .Trim('"');
+                    if (string.IsNullOrWhiteSpace(value))
+                    {
+                        throw new ArgumentException(
+                            "Invalid camera capture path.",
+                            nameof(arguments));
+                    }
+
+                    captureFramePath = value;
+                    captureSeen = true;
+                }
+                else if (argument.StartsWith(
                              "--lanxi-",
                              StringComparison.OrdinalIgnoreCase))
                 {
@@ -113,7 +143,11 @@ namespace Lanxi.Prototype
                 }
             }
 
-            return new PrototypeRuntimeOptions(targets, mode, metrics);
+            return new PrototypeRuntimeOptions(
+                targets,
+                mode,
+                metrics,
+                captureFramePath);
         }
 
         private static OverlayInteractionMode ParseMode(string value)

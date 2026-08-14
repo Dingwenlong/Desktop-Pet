@@ -74,10 +74,25 @@ namespace Lanxi.Tests.EditMode
                 Is.EqualTo(new[] { "ChatGPT", "Codex" }));
         }
 
+        [Test]
+        public void ParsePreservesExistingCameraCaptureOption()
+        {
+            const string path =
+                @"D:\Devs\Live2D\.local\evidence\phase-1-first-frame.png";
+            var options = PrototypeRuntimeOptions.Parse(new[]
+            {
+                "LanxiPrototype.exe",
+                $"--lanxi-capture-frame={path}"
+            });
+
+            Assert.That(options.CaptureFramePath, Is.EqualTo(path));
+        }
+
         [TestCase("--lanxi-target-process=")]
         [TestCase("--lanxi-target-process=bad name")]
         [TestCase("--lanxi-target-process=ChatGPT,Codex")]
         [TestCase("--lanxi-mode=Unknown")]
+        [TestCase("--lanxi-capture-frame=")]
         [TestCase("--lanxi-unknown=value")]
         public void ParseRejectsInvalidLanxiArguments(string argument)
         {
@@ -94,6 +109,9 @@ namespace Lanxi.Tests.EditMode
             "--lanxi-target-process=Second")]
         [TestCase("--lanxi-mode=Smart", "--lanxi-mode=Interactive")]
         [TestCase("--lanxi-metrics", "--lanxi-metrics")]
+        [TestCase(
+            "--lanxi-capture-frame=first.png",
+            "--lanxi-capture-frame=second.png")]
         public void ParseRejectsDuplicateLanxiOptions(
             string first,
             string second)
