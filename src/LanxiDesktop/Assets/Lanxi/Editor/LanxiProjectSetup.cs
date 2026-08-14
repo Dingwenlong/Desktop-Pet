@@ -31,6 +31,8 @@ namespace Lanxi.Editor
             PlayerSettings.runInBackground = true;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultIsNativeResolution = false;
+            PlayerSettings.defaultScreenWidth = 420;
+            PlayerSettings.defaultScreenHeight = 640;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.visibleInBackground = true;
             PlayerSettings.useFlipModelSwapchain = false;
@@ -55,6 +57,8 @@ namespace Lanxi.Editor
                 !PlayerSettings.runInBackground ||
                 PlayerSettings.fullScreenMode != FullScreenMode.Windowed ||
                 PlayerSettings.defaultIsNativeResolution ||
+                PlayerSettings.defaultScreenWidth != 420 ||
+                PlayerSettings.defaultScreenHeight != 640 ||
                 !PlayerSettings.resizableWindow ||
                 !PlayerSettings.visibleInBackground ||
                 PlayerSettings.useFlipModelSwapchain ||

@@ -17,6 +17,8 @@ namespace Lanxi.Tests.EditMode
             Assert.That(PlayerSettings.defaultIsNativeResolution, Is.False);
             Assert.That(PlayerSettings.resizableWindow, Is.True);
             Assert.That(PlayerSettings.visibleInBackground, Is.True);
+            Assert.That(PlayerSettings.defaultScreenWidth, Is.EqualTo(420));
+            Assert.That(PlayerSettings.defaultScreenHeight, Is.EqualTo(640));
             Assert.That(PlayerSettings.useFlipModelSwapchain, Is.False,
                 "BitBlt is required for the planned Windows transparency path.");
         }
