@@ -43,6 +43,24 @@ namespace Lanxi.Tests.EditMode
             Assert.That(options.EnableMetrics, Is.True);
         }
 
+        [Test]
+        public void ParseAcceptsPairedPacingOverrideOnlyForSafeMetricsTarget()
+        {
+            var options = PrototypeRuntimeOptions.Parse(new[]
+            {
+                "LanxiPrototype.exe",
+                "--lanxi-target-process=LanxiPhase1Target",
+                "--lanxi-mode=FullClickThrough",
+                "--lanxi-metrics",
+                "--lanxi-vsync=0",
+                "--lanxi-target-fps=60"
+            });
+
+            Assert.That(options.FramePacingOverride.HasValue, Is.True);
+            Assert.That(options.FramePacingOverride.Value.VSyncCount, Is.EqualTo(0));
+            Assert.That(options.FramePacingOverride.Value.TargetFrameRate, Is.EqualTo(60));
+        }
+
         [TestCase("interactive", OverlayInteractionMode.Interactive)]
         [TestCase("SMART", OverlayInteractionMode.Smart)]
         public void ParseTreatsModeNamesAsCaseInsensitive(
@@ -88,6 +106,69 @@ namespace Lanxi.Tests.EditMode
             Assert.That(options.CaptureFramePath, Is.EqualTo(path));
         }
 
+        [TestCase("--lanxi-vsync=0")]
+        [TestCase("--lanxi-target-fps=60")]
+        public void ParseRejectsUnpairedPacingOverride(string option)
+        {
+            Assert.Throws<ArgumentException>(() =>
+                PrototypeRuntimeOptions.Parse(new[]
+                {
+                    "LanxiPrototype.exe",
+                    "--lanxi-target-process=LanxiPhase1Target",
+                    "--lanxi-metrics",
+                    option
+                }));
+        }
+
+        [TestCase("--lanxi-vsync=-1", "--lanxi-target-fps=60")]
+        [TestCase("--lanxi-vsync=5", "--lanxi-target-fps=60")]
+        [TestCase("--lanxi-vsync=0", "--lanxi-target-fps=29")]
+        [TestCase("--lanxi-vsync=0", "--lanxi-target-fps=121")]
+        [TestCase("--lanxi-vsync=abc", "--lanxi-target-fps=60")]
+        public void ParseRejectsOutOfRangePacingOverride(
+            string vSyncOption,
+            string targetOption)
+        {
+            Assert.Throws<ArgumentException>(() =>
+                PrototypeRuntimeOptions.Parse(new[]
+                {
+                    "LanxiPrototype.exe",
+                    "--lanxi-target-process=LanxiPhase1Target",
+                    "--lanxi-metrics",
+                    vSyncOption,
+                    targetOption
+                }));
+        }
+
+        [Test]
+        public void ParseRejectsPacingOverrideWithoutMetrics()
+        {
+            Assert.Throws<ArgumentException>(() =>
+                PrototypeRuntimeOptions.Parse(new[]
+                {
+                    "LanxiPrototype.exe",
+                    "--lanxi-target-process=LanxiPhase1Target",
+                    "--lanxi-vsync=0",
+                    "--lanxi-target-fps=60"
+                }));
+        }
+
+        [TestCase("ChatGPT")]
+        [TestCase("Codex")]
+        [TestCase("OtherProcess")]
+        public void ParseRejectsPacingOverrideForNonSafeTarget(string processName)
+        {
+            Assert.Throws<ArgumentException>(() =>
+                PrototypeRuntimeOptions.Parse(new[]
+                {
+                    "LanxiPrototype.exe",
+                    $"--lanxi-target-process={processName}",
+                    "--lanxi-metrics",
+                    "--lanxi-vsync=0",
+                    "--lanxi-target-fps=60"
+                }));
+        }
+
         [TestCase("--lanxi-target-process=")]
         [TestCase("--lanxi-target-process=bad name")]
         [TestCase("--lanxi-target-process=ChatGPT,Codex")]
@@ -112,6 +193,8 @@ namespace Lanxi.Tests.EditMode
         [TestCase(
             "--lanxi-capture-frame=first.png",
             "--lanxi-capture-frame=second.png")]
+        [TestCase("--lanxi-vsync=0", "--lanxi-vsync=1")]
+        [TestCase("--lanxi-target-fps=45", "--lanxi-target-fps=60")]
         public void ParseRejectsDuplicateLanxiOptions(
             string first,
             string second)
