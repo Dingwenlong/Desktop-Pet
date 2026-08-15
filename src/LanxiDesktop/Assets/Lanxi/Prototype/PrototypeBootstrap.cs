@@ -164,8 +164,14 @@ namespace Lanxi.Prototype
                 workArea,
                 12,
                 DockPreference).TopLeft;
-            overlayWindow.MoveTo(
-                follower.Step(pet.TopLeft, desired, Time.unscaledDeltaTime));
+            var next = follower.Step(
+                pet.TopLeft,
+                desired,
+                Time.unscaledDeltaTime);
+            if (WindowMovePolicy.ShouldMove(pet.TopLeft, next))
+            {
+                overlayWindow.MoveTo(next);
+            }
         }
 
         private static IEnumerator CaptureRenderedFrame(string path)
