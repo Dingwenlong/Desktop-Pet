@@ -5,6 +5,19 @@ using Lanxi.Desktop.Overlay;
 
 namespace Lanxi.Prototype
 {
+    public readonly struct PrototypeFramePacingOverride
+    {
+        public PrototypeFramePacingOverride(int vSyncCount, int targetFrameRate)
+        {
+            VSyncCount = vSyncCount;
+            TargetFrameRate = targetFrameRate;
+        }
+
+        public int VSyncCount { get; }
+
+        public int TargetFrameRate { get; }
+    }
+
     public sealed class PrototypeRuntimeOptions
     {
         private static readonly string[] DefaultTargets =
@@ -21,13 +34,15 @@ namespace Lanxi.Prototype
             string[] targetProcessNames,
             OverlayInteractionMode interactionMode,
             bool enableMetrics,
-            string captureFramePath)
+            string captureFramePath,
+            PrototypeFramePacingOverride? framePacingOverride)
         {
             TargetProcessNames = Array.AsReadOnly(
                 (string[])targetProcessNames.Clone());
             InteractionMode = interactionMode;
             EnableMetrics = enableMetrics;
             CaptureFramePath = captureFramePath;
+            FramePacingOverride = framePacingOverride;
         }
 
         public IReadOnlyList<string> TargetProcessNames { get; }
@@ -37,6 +52,8 @@ namespace Lanxi.Prototype
         public bool EnableMetrics { get; }
 
         public string CaptureFramePath { get; }
+
+        public PrototypeFramePacingOverride? FramePacingOverride { get; }
 
         public static PrototypeRuntimeOptions Parse(
             IEnumerable<string> arguments)
@@ -53,6 +70,10 @@ namespace Lanxi.Prototype
             var modeSeen = false;
             var metricsSeen = false;
             var captureSeen = false;
+            var vSyncSeen = false;
+            var targetFpsSeen = false;
+            int? vSyncCount = null;
+            int? targetFrameRate = null;
             string captureFramePath = null;
 
             foreach (var argument in arguments)
@@ -60,6 +81,8 @@ namespace Lanxi.Prototype
                 const string targetPrefix = "--lanxi-target-process=";
                 const string modePrefix = "--lanxi-mode=";
                 const string capturePrefix = "--lanxi-capture-frame=";
+                const string vSyncPrefix = "--lanxi-vsync=";
+                const string targetFpsPrefix = "--lanxi-target-fps=";
                 if (argument.StartsWith(
                         targetPrefix,
                         StringComparison.OrdinalIgnoreCase))
@@ -134,6 +157,46 @@ namespace Lanxi.Prototype
                     captureSeen = true;
                 }
                 else if (argument.StartsWith(
+                             vSyncPrefix,
+                             StringComparison.OrdinalIgnoreCase))
+                {
+                    if (vSyncSeen ||
+                        !int.TryParse(
+                            argument.Substring(vSyncPrefix.Length),
+                            System.Globalization.NumberStyles.None,
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            out var value) ||
+                        value < 0 || value > 4)
+                    {
+                        throw new ArgumentException(
+                            "Invalid vSync override.",
+                            nameof(arguments));
+                    }
+
+                    vSyncCount = value;
+                    vSyncSeen = true;
+                }
+                else if (argument.StartsWith(
+                             targetFpsPrefix,
+                             StringComparison.OrdinalIgnoreCase))
+                {
+                    if (targetFpsSeen ||
+                        !int.TryParse(
+                            argument.Substring(targetFpsPrefix.Length),
+                            System.Globalization.NumberStyles.None,
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            out var value) ||
+                        value < 30 || value > 120)
+                    {
+                        throw new ArgumentException(
+                            "Invalid target FPS override.",
+                            nameof(arguments));
+                    }
+
+                    targetFrameRate = value;
+                    targetFpsSeen = true;
+                }
+                else if (argument.StartsWith(
                              "--lanxi-",
                              StringComparison.OrdinalIgnoreCase))
                 {
@@ -143,11 +206,41 @@ namespace Lanxi.Prototype
                 }
             }
 
+            if (vSyncCount.HasValue != targetFrameRate.HasValue)
+            {
+                throw new ArgumentException(
+                    "Frame pacing overrides must be supplied together.",
+                    nameof(arguments));
+            }
+
+            PrototypeFramePacingOverride? framePacingOverride = null;
+            if (vSyncCount.HasValue)
+            {
+                var safeTarget = targets.Length == 1 &&
+                    (targets[0].Equals(
+                         "LanxiPhase1Target",
+                         StringComparison.OrdinalIgnoreCase) ||
+                     targets[0].Equals(
+                         "LanxiPhase1TargetMissing",
+                         StringComparison.OrdinalIgnoreCase));
+                if (!metrics || !safeTarget)
+                {
+                    throw new ArgumentException(
+                        "Frame pacing overrides require metrics and a safe target.",
+                        nameof(arguments));
+                }
+
+                framePacingOverride = new PrototypeFramePacingOverride(
+                    vSyncCount.Value,
+                    targetFrameRate.Value);
+            }
+
             return new PrototypeRuntimeOptions(
                 targets,
                 mode,
                 metrics,
-                captureFramePath);
+                captureFramePath,
+                framePacingOverride);
         }
 
         private static OverlayInteractionMode ParseMode(string value)

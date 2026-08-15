@@ -186,8 +186,7 @@ $unity = 'C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe'
   -projectPath 'D:\Devs\Live2D\src\LanxiDesktop' `
   -runTests -testPlatform EditMode `
   -testResults 'D:\Devs\Live2D\.local\evidence\unity-6.5-pacing-options-red.xml' `
-  -logFile 'D:\Devs\Live2D\.local\logs\unity-6.5-pacing-options-red.log' `
-  -quit
+  -logFile 'D:\Devs\Live2D\.local\logs\unity-6.5-pacing-options-red.log'
 ```
 
 Expected: compilation fails only because `FramePacingOverride`, `PrototypePerformanceConfiguration`, and the formatter do not exist.
@@ -648,6 +647,17 @@ if ($LASTEXITCODE -ne 0) {
 Read each JSON, discard the first three frame windows and first three CPU samples, then compute:
 
 ```powershell
+$caseEvidence = Get-Content -Raw -LiteralPath $caseEvidencePath |
+    ConvertFrom-Json
+if ([System.IO.Path]::GetFileName($caseEvidence.safeTargetPath) -ne
+    'LanxiPhase1Target.exe') {
+    throw "Unexpected safe target for case $($case.Name)."
+}
+if ($caseEvidence.privacy.interactionMode -ne 'FullClickThrough' -or
+    $caseEvidence.privacy.realTargetsMutated -ne $false -or
+    $caseEvidence.privacy.titlesRead -ne $false) {
+    throw "Privacy boundary failed for case $($case.Name)."
+}
 $frameWindows = @($caseEvidence.frameWindows | Select-Object -Skip 3)
 $cpuSamples = @($caseEvidence.samples | Select-Object -Skip 3)
 $totalFrames = ($frameWindows | Measure-Object frames -Sum).Sum
@@ -766,8 +776,7 @@ $unity = 'C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe'
   -projectPath 'D:\Devs\Live2D\src\LanxiDesktop' `
   -runTests -testPlatform EditMode `
   -testResults 'D:\Devs\Live2D\.local\evidence\unity-6.5-pacing-matrix-editmode.xml' `
-  -logFile 'D:\Devs\Live2D\.local\logs\unity-6.5-pacing-matrix-editmode.log' `
-  -quit
+  -logFile 'D:\Devs\Live2D\.local\logs\unity-6.5-pacing-matrix-editmode.log'
 if ($LASTEXITCODE -ne 0) { throw 'EditMode diagnostics regression failed.' }
 ```
 
@@ -940,8 +949,7 @@ $unity = 'C:\Program Files\Unity\Hub\Editor\6000.5.8f1\Editor\Unity.exe'
   -projectPath 'D:\Devs\Live2D\src\LanxiDesktop' `
   -runTests -testPlatform PlayMode `
   -testResults 'D:\Devs\Live2D\.local\evidence\unity-6.5-window-move-playmode.xml' `
-  -logFile 'D:\Devs\Live2D\.local\logs\unity-6.5-window-move-playmode.log' `
-  -quit
+  -logFile 'D:\Devs\Live2D\.local\logs\unity-6.5-window-move-playmode.log'
 if ($LASTEXITCODE -ne 0) { throw 'PlayMode window-move regression failed.' }
 ```
 

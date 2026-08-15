@@ -45,7 +45,6 @@ namespace Lanxi.Prototype
         private void Awake()
         {
             Application.runInBackground = true;
-            Application.targetFrameRate = 30;
 
             var camera = Camera.main;
             if (camera == null)
@@ -60,6 +59,17 @@ namespace Lanxi.Prototype
             if (Application.isEditor)
             {
                 return;
+            }
+
+            if (options.FramePacingOverride.HasValue)
+            {
+                var pacing = options.FramePacingOverride.Value;
+                QualitySettings.vSyncCount = pacing.VSyncCount;
+                Application.targetFrameRate = pacing.TargetFrameRate;
+            }
+            else
+            {
+                Application.targetFrameRate = 30;
             }
 
             if (modelRoot == null)
@@ -77,7 +87,13 @@ namespace Lanxi.Prototype
             overlayWindow.Apply(interactionMode, false);
             if (options.EnableMetrics)
             {
-                gameObject.AddComponent<PrototypePerformanceProbe>();
+                var refreshRate = Screen.currentResolution.refreshRateRatio.value;
+                var probe = gameObject.AddComponent<PrototypePerformanceProbe>();
+                probe.Configure(new PrototypePerformanceConfiguration(
+                    QualitySettings.names[QualitySettings.GetQualityLevel()],
+                    QualitySettings.vSyncCount,
+                    Application.targetFrameRate,
+                    refreshRate));
             }
 
             runtimeReady = true;
@@ -148,8 +164,14 @@ namespace Lanxi.Prototype
                 workArea,
                 12,
                 DockPreference).TopLeft;
-            overlayWindow.MoveTo(
-                follower.Step(pet.TopLeft, desired, Time.unscaledDeltaTime));
+            var next = follower.Step(
+                pet.TopLeft,
+                desired,
+                Time.unscaledDeltaTime);
+            if (WindowMovePolicy.ShouldMove(pet.TopLeft, next))
+            {
+                overlayWindow.MoveTo(next);
+            }
         }
 
         private static IEnumerator CaptureRenderedFrame(string path)

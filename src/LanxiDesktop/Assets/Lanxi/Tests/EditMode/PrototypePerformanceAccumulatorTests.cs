@@ -7,6 +7,22 @@ namespace Lanxi.Tests.EditMode
     public sealed class PrototypePerformanceAccumulatorTests
     {
         [Test]
+        public void ConfigurationLogUsesInvariantEffectiveValues()
+        {
+            var configuration = new PrototypePerformanceConfiguration(
+                "Ultra",
+                0,
+                60,
+                59.94d);
+
+            Assert.That(
+                PrototypePerformanceLogFormatter.FormatConfiguration(configuration),
+                Is.EqualTo(
+                    "LANXI_CONFIG quality=Ultra vsync=0 targetFps=60 " +
+                    "refreshHz=59.940"));
+        }
+
+        [Test]
         public void CompletesOneSecondWindowWithoutLosingFrames()
         {
             var accumulator = new PrototypePerformanceAccumulator();

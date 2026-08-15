@@ -3,6 +3,46 @@ using UnityEngine;
 
 namespace Lanxi.Prototype
 {
+    public readonly struct PrototypePerformanceConfiguration
+    {
+        public PrototypePerformanceConfiguration(
+            string qualityName,
+            int vSyncCount,
+            int targetFrameRate,
+            double refreshRate)
+        {
+            QualityName = qualityName ??
+                throw new ArgumentNullException(nameof(qualityName));
+            VSyncCount = vSyncCount;
+            TargetFrameRate = targetFrameRate;
+            RefreshRate = refreshRate;
+        }
+
+        public string QualityName { get; }
+
+        public int VSyncCount { get; }
+
+        public int TargetFrameRate { get; }
+
+        public double RefreshRate { get; }
+    }
+
+    public static class PrototypePerformanceLogFormatter
+    {
+        public static string FormatConfiguration(
+            PrototypePerformanceConfiguration configuration)
+        {
+            return string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                "LANXI_CONFIG quality={0} vsync={1} targetFps={2} " +
+                "refreshHz={3:F3}",
+                configuration.QualityName,
+                configuration.VSyncCount,
+                configuration.TargetFrameRate,
+                configuration.RefreshRate);
+        }
+    }
+
     public readonly struct PrototypeFrameWindow
     {
         public PrototypeFrameWindow(
@@ -82,6 +122,26 @@ namespace Lanxi.Prototype
     {
         private readonly PrototypePerformanceAccumulator accumulator =
             new PrototypePerformanceAccumulator();
+        private PrototypePerformanceConfiguration configuration;
+        private bool configured;
+
+        public void Configure(PrototypePerformanceConfiguration value)
+        {
+            configuration = value;
+            configured = true;
+        }
+
+        private void Start()
+        {
+            if (!configured)
+            {
+                throw new InvalidOperationException(
+                    "Performance probe must be configured before Start.");
+            }
+
+            Debug.Log(
+                PrototypePerformanceLogFormatter.FormatConfiguration(configuration));
+        }
 
         private void Update()
         {

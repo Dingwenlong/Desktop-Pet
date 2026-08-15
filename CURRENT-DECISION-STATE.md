@@ -1,37 +1,41 @@
 # CURRENT DECISION STATE
 
-- Updated: `2026-08-14T23:02:54+08:00`
-- Project root: `D:\Devs\Live2D`
-- Branch: `feature/lanxi-phase1`
-- Evidence-bound source: `0af8165a0b6ac606a452816c30121a8e8c74441c`
-- Active gate: `Phase 1 retained / Unity 6.5 frame-pacing remediation`
+- Updated: `2026-08-15T20:39:50+08:00`
+- Worktree: `D:\Devs\Live2D\.worktrees\lanxi-performance-diagnostics`
+- Branch: `feature/lanxi-performance-diagnostics`
+- Post-move matrix and fresh one-worker Player build source: `3326651e0e293f6ffd06614a6d976ffa9284610f`
+- Post-move Player artifact SHA-256: `ED6BDA55AD55566D1C4E1AF4498A0907FC2A7545A77A1651D08AC01026F402D3`
+- Active gate: `Phase 1 retained / Development Player profiling`
 
-## Current Objective
+## Binding Constraints
 
-Make the Koharu runtime prototype pass the fixed Phase 1 performance gate without reducing visual quality. Do not start Lanxi art, rigging, or Cubism PRO activation until the full gate passes.
-
-## Hard Constraints
-
-- Active Unity is `6000.5.8f1`; Unity `6000.3.11f1` remains an inactive fallback.
-- Gate limits remain: steady working set `<= 600 MB`, average CPU `<= 5%`, aggregate FPS `>= 29`, and at least `95%` of one-second windows at `>= 27` frames.
-- Verification controls only `LanxiPhase1Target` and exact owned PIDs; it does not inspect, capture, or mutate ChatGPT/Codex.
-- Quality, texture resolution, model fidelity, physics, and the 420 x 640 render window may not be reduced to pass the gate.
+- Unity is `6000.5.8f1`; `6000.3.11f1` is an inactive fallback, not a current switch target.
+- Full Gate 1 requires working set `<=600 MB`, average CPU `<=5%`, aggregate FPS `>=29`, and at least `95%` of one-second windows at `>=27` frames.
+- Retain `Ultra`, the 420 x 640 render window, D3D11, current model, textures, physics, and render fidelity.
+- Verification may control only the script-created safe target and exact owned PIDs; it must not inspect, capture, or mutate ChatGPT/Codex.
 - Cubism SDK/Core/Koharu bytes and local evidence remain untracked. Koharu is proof content, not Lanxi production art.
+- Do not activate Cubism PRO or start Lanxi art, rigging, or production assets until Gate 1 passes.
 
-## Current Evidence
+## Post-Move Evidence
 
-| ID | Decision-relevant fact | Evidence |
-|---|---|---|
-| E1 | Unity `6000.5.8f1` + Cubism SDK `5-r.5` passes EditMode `57/57`, PlayMode `1/1`, deterministic build, safe smoke, and desktop matrix `14/14`. | `.local\evidence\unity-6.5-safe-runtime-final-*.xml`; `.local\evidence\phase-1-smoke.json`; `.local\evidence\phase-1-manual.json` |
-| E2 | The 600-second gate fails only performance: memory `207970304` bytes passes; CPU `6.938176%`, FPS `20.376535`, and frame-window ratio `1.4975%` fail. | `.local\evidence\phase-1-performance.json` |
-| E3 | Target absent yields about `24.89 FPS / 6.56% CPU`; safe target present yields about `22.25 FPS / 6.89% CPU`. Continuous docking is a secondary cost, not the sole cause. | `.local\evidence\phase-1-profile-summary.json`; corresponding `.local\logs\phase-1-profile-*.log` |
-| E4 | `Medium` yields about `25.60 FPS`; `Low` yields about `17.53 FPS`. Lower quality does not solve the failure. Standalone `Ultra` has vSync 1, which overrides `targetFrameRate=30`; the vSync 0 software-limiter path performed worse. | `src\LanxiDesktop\ProjectSettings\QualitySettings.asset`; `.local\evidence\phase-1-profile-summary.json` |
-| E5 | Exact-PID GPU Engine usage averages `2.54%`, peaks `2.71%`; the GT 740 is not saturated in the sampled safe-target run. | `.local\evidence\phase-1-profile-summary.json`; `.local\logs\phase-1-profile-gpu-20260814-145444097.log` |
-| E6 | `FollowTarget` calls `MoveTo` every frame even when the computed position equals the current position. | `src\LanxiDesktop\Assets\Lanxi\Prototype\PrototypeBootstrap.cs` |
+- The post-move one-worker Unity build used `unity-6.5-pacing-post-move-build.log`, captured `ExitCode=0`, and produced the hash-bound artifact above.
+- The safe post-move 20-second matrix completed as `Diagnostic` with six cases and used only `LanxiPhase1Target`; every child effective quality is exactly `Ultra`, every child and matrix-row executable SHA-256 matches the artifact, the matrix-root hash matches, `titlesRead=false`, and `realTargetsMutated=false`.
+- The diagnostic candidate thresholds were aggregate FPS `>=29`, average CPU `<=5%`, and at least `90%` of post-warmup windows at `>=27` frames. No case met all three, so the script-selected `selectedCandidate` is null.
+
+| Case | Effective vSync | Effective target FPS | Aggregate FPS | Average CPU | Window pass ratio | Qualifies |
+|---|---:|---:|---:|---:|---:|---|
+| default | 1 | 30 | 19.891310 | 6.420015% | 5.263158% | No |
+| v1-f30 | 1 | 30 | 19.051629 | 6.546262% | 0.000000% | No |
+| v0-f30 | 0 | 30 | 16.650909 | 6.374449% | 0.000000% | No |
+| v0-f45 | 0 | 45 | 17.389471 | 6.481536% | 0.000000% | No |
+| v0-f60 | 0 | 60 | 27.558225 | 6.647049% | 78.947368% | No |
+| v0-f90 | 0 | 90 | 33.055249 | 7.071614% | 89.473684% | No |
+
+`selectedCandidate`: `null`.
 
 ## Blocking Invariant
 
-Gate 1 remains open because CPU, aggregate FPS, and frame-window stability fail. Correctness, memory, transparency, interaction, lifecycle, DPI, cleanup, and GPU headroom currently pass.
+The post-move matrix still selects no candidate. Gate 1 remains open because this diagnostic does not run the production-default 600-second gate. Do not edit a production pacing default, run a 60-second canary, run the full gate, switch to Unity 6.3, or push beta. The required next boundary is bounded Unity Development Player + `ProfilerRecorder` sampling; Unity 6.3 remains deferred.
 
 ## Bayesian Next Action
 
@@ -39,21 +43,14 @@ Gate 1 remains open because CPU, aggregate FPS, and frame-window stability fail.
 P(H_i | E) = P(E | H_i) P(H_i) / sum_j(P(E | H_j) P(H_j))
 ```
 
-These are explicit engineering decision weights. Hard-constraint violations receive zero likelihood.
+E is the completed hash-bound `Ultra` post-move matrix with no qualifying pacing candidate after stationary native-move suppression, plus a passing 14-item desktop matrix. The hypotheses are mutually exclusive immediate next-action choices. Priors encode the approved order of operations: profile Unity 6.5 before a version A/B, and stop/re-architect only after bounded diagnostics no longer justify iteration. Likelihoods encode how strongly E supports taking each action now: missing CPU attribution strongly supports profiling, does not yet isolate the Unity version, and does not justify stopping while desktop behavior remains intact.
 
 | Hypothesis | Next action | Prior | Likelihood | Weight | Posterior |
 |---|---|---:|---:|---:|---:|
-| H1 | Frame pacing plus redundant static window moves are the primary actionable cause. Run the approved pacing matrix, then suppress unchanged moves. | 0.65 | 0.92 | 0.598 | **91.58%** |
-| H2 | Cubism/URP CPU work is primary despite low GPU load. Use a Development Player profiler only if the pacing matrix has no credible candidate. | 0.25 | 0.18 | 0.045 | 6.89% |
-| H3 | Unity 6.5 itself requires replacement. Run a Unity 6.3 A/B only after H1/H2 evidence is insufficient. | 0.10 | 0.10 | 0.010 | 1.53% |
+| H1 | Run bounded Unity 6.5 Development Player + `ProfilerRecorder` sampling next. | 0.65 | 0.90 | 0.5850 | **85.71%** |
+| H2 | Run the Unity 6.3 A/B next, before profiling Unity 6.5. | 0.25 | 0.35 | 0.0875 | **12.82%** |
+| H3 | Stop and re-architect Phase 1 next, without further bounded diagnostics. | 0.10 | 0.10 | 0.0100 | **1.47%** |
 
-Normalization total: `0.653`.
+Normalization total: `0.6825`.
 
-**Decision:** H1. Follow `docs\superpowers\specs\2026-08-14-unity-6-5-performance-remediation-design.md`. Do not lower quality or switch Unity versions yet.
-
-## Next Checkpoint
-
-1. Add fail-closed pacing diagnostics and a safe matrix with tests.
-2. Select a candidate only from measured CPU/FPS evidence; suppress unchanged window moves.
-3. Run a short canary, then the full 600-second gate only if the canary is credible.
-4. After Gate 1 passes, publish a clean `beta` source snapshot to `Dingwenlong/Desktop-Pet` as `Dingwenlong <1928684991@qq.com>`.
+**Decision:** H1. The post-move result is a profiler blocker, not a production-default decision. The 14-item desktop matrix passed `14/14`, including move, resize, minimize, restore, and new-PID recovery, with no owned process remaining. Write and execute the bounded Unity 6.5 Development Player profiling plan; Unity 6.3 remains deferred.
