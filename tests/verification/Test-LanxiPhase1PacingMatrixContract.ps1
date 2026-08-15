@@ -115,6 +115,61 @@ $caseInvocations = @(
             $node.GetCommandName() -eq 'Invoke-PacingCase'
         }, $true)
 )
+$matrixPathAssignments = @(
+    $ast.FindAll({
+            param($node)
+            if (!($node -is
+                    [System.Management.Automation.Language.AssignmentStatementAst]) -or
+                $node.Left.Extent.Text -ne '$matrixPath') {
+                return $false
+            }
+            if (!($node.Parent -is
+                    [System.Management.Automation.Language.NamedBlockAst]) -or
+                $node.Parent.Parent -ne $ast) {
+                return $false
+            }
+            $normalizedRight = (
+                $node.Right.Extent.Text -replace '[\s`]+', ' ').Trim()
+            $normalizedRight -eq (
+                "Join-Path `$evidenceDirectory 'phase-1-pacing-matrix.json'")
+        }, $true)
+)
+$rootEvidenceInvalidations = @(
+    $ast.FindAll({
+            param($node)
+            if (!($node -is
+                    [System.Management.Automation.Language.IfStatementAst]) -or
+                $node.Clauses.Count -ne 1 -or $null -ne $node.ElseClause) {
+                return $false
+            }
+            if (!($node.Parent -is
+                    [System.Management.Automation.Language.NamedBlockAst]) -or
+                $node.Parent.Parent -ne $ast) {
+                return $false
+            }
+            $testPathCommands = @(
+                $node.Clauses[0].Item1.FindAll({
+                        param($child)
+                        $child -is
+                            [System.Management.Automation.Language.CommandAst] -and
+                        $child.GetCommandName() -eq 'Test-Path' -and
+                        (($child.Extent.Text -replace '\s+', ' ').Trim()) -eq
+                            'Test-Path -LiteralPath $matrixPath -PathType Leaf'
+                    }, $true)
+            )
+            $removeCommands = @(
+                $node.Clauses[0].Item2.FindAll({
+                        param($child)
+                        $child -is
+                            [System.Management.Automation.Language.CommandAst] -and
+                        $child.GetCommandName() -eq 'Remove-Item' -and
+                        (($child.Extent.Text -replace '\s+', ' ').Trim()) -eq
+                            'Remove-Item -LiteralPath $matrixPath -Force'
+                    }, $true)
+            )
+            $testPathCommands.Count -eq 1 -and $removeCommands.Count -eq 1
+        }, $true)
+)
 if ($executableHashAssignments.Count -ne 1 -or
     $caseInvocations.Count -ne 2 -or
     @($caseInvocations | Where-Object {
@@ -125,6 +180,16 @@ if ($executableHashAssignments.Count -ne 1 -or
     $caseResultAssignments.Count -ne 1 -or
     $matrixAssignments.Count -ne 1) {
     throw 'Every matrix case and the matrix root must bind to the resolved executable SHA-256.'
+}
+if ($matrixPathAssignments.Count -ne 1 -or
+    $rootEvidenceInvalidations.Count -ne 1 -or
+    $matrixPathAssignments[0].Extent.EndOffset -gt
+        $rootEvidenceInvalidations[0].Extent.StartOffset -or
+    @($caseInvocations | Where-Object {
+            $_.Extent.StartOffset -le
+                $rootEvidenceInvalidations[0].Extent.EndOffset
+        }).Count -ne 0) {
+    throw 'A stale matrix root must be invalidated before any case executes.'
 }
 
 [pscustomobject]@{

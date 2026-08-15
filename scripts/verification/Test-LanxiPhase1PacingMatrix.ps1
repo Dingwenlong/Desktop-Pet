@@ -11,6 +11,12 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$evidenceDirectory = Join-Path $repositoryRoot '.local\evidence'
+[System.IO.Directory]::CreateDirectory($evidenceDirectory) | Out-Null
+$matrixPath = Join-Path $evidenceDirectory 'phase-1-pacing-matrix.json'
+if (Test-Path -LiteralPath $matrixPath -PathType Leaf) {
+    Remove-Item -LiteralPath $matrixPath -Force
+}
 $performanceScript = Join-Path $repositoryRoot `
     'scripts\verification\Test-LanxiPhase1Performance.ps1'
 if (!(Test-Path -LiteralPath $performanceScript -PathType Leaf)) {
@@ -21,8 +27,6 @@ $resolvedExecutable = [System.IO.Path]::GetFullPath(
 $executableSha256 = (Get-FileHash `
     -LiteralPath $resolvedExecutable `
     -Algorithm SHA256).Hash
-$evidenceDirectory = Join-Path $repositoryRoot '.local\evidence'
-[System.IO.Directory]::CreateDirectory($evidenceDirectory) | Out-Null
 
 $cases = New-Object System.Collections.ArrayList
 $cases.Add([pscustomobject]@{ Name = 'default'; VSync = $null; Target = $null }) | Out-Null
@@ -143,7 +147,6 @@ $matrix = [ordered]@{
         targetKind = 'local-safe-checkerboard'
     }
 }
-$matrixPath = Join-Path $evidenceDirectory 'phase-1-pacing-matrix.json'
 [System.IO.File]::WriteAllText(
     $matrixPath,
     ($matrix | ConvertTo-Json -Depth 8),

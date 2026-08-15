@@ -43,19 +43,24 @@ namespace Lanxi.Tests.EditMode
             Assert.That(options.EnableMetrics, Is.True);
         }
 
-        [Test]
-        public void ParseAcceptsPairedPacingOverrideOnlyForSafeMetricsTarget()
+        [TestCase("LanxiPhase1Target")]
+        [TestCase("LanxiPhase1TargetMissing")]
+        public void ParseAcceptsPairedPacingOverrideOnlyForSafeMetricsTarget(
+            string targetProcessName)
         {
             var options = PrototypeRuntimeOptions.Parse(new[]
             {
                 "LanxiPrototype.exe",
-                "--lanxi-target-process=LanxiPhase1Target",
+                $"--lanxi-target-process={targetProcessName}",
                 "--lanxi-mode=FullClickThrough",
                 "--lanxi-metrics",
                 "--lanxi-vsync=0",
                 "--lanxi-target-fps=60"
             });
 
+            Assert.That(
+                options.TargetProcessNames,
+                Is.EqualTo(new[] { targetProcessName }));
             Assert.That(options.FramePacingOverride.HasValue, Is.True);
             Assert.That(options.FramePacingOverride.Value.VSyncCount, Is.EqualTo(0));
             Assert.That(options.FramePacingOverride.Value.TargetFrameRate, Is.EqualTo(60));
