@@ -13,6 +13,7 @@
 - Full Gate 1 requires working set `<=600 MB`, average CPU `<=5%`, aggregate FPS `>=29`, and at least `95%` of one-second windows at `>=27` frames.
 - Retain `Ultra`, the 420 x 640 render window, D3D11, current model, textures, physics, and render fidelity.
 - Verification may control only the script-created safe target and exact owned PIDs; it must not inspect, capture, or mutate ChatGPT/Codex.
+- Cubism SDK/Core/Koharu bytes and local evidence remain untracked. Koharu is proof content, not Lanxi production art.
 - Do not activate Cubism PRO or start Lanxi art, rigging, or production assets until Gate 1 passes.
 
 ## Pre-Move Evidence
