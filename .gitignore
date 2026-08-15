@@ -1,4 +1,5 @@
 .local/
+.worktrees/
 artifacts/
 src/LanxiDesktop/[Ll]ibrary/
 src/LanxiDesktop/[Tt]emp/
