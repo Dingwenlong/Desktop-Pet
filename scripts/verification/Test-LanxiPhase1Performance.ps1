@@ -9,7 +9,6 @@ param(
     [Nullable[int]] $VSyncCount,
     [Nullable[int]] $TargetFrameRate,
 
-    # Contract filename example: ^phase-1-safe\.json$
     [ValidatePattern('^phase-1-[A-Za-z0-9.-]+\.json$')]
     [string] $EvidenceFileName = 'phase-1-performance.json'
 )
@@ -17,7 +16,6 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# Contract: VSyncCount.HasValue -ne TargetFrameRate.HasValue must fail closed.
 if ($VSyncCount.HasValue -ne $TargetFrameRate.HasValue) {
     throw 'VSyncCount and TargetFrameRate must be supplied together.'
 }

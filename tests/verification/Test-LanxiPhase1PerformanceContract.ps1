@@ -13,10 +13,10 @@ if (!(Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
 $source = [System.IO.File]::ReadAllText($scriptPath)
 $tokens = $null
 $parseErrors = $null
-[System.Management.Automation.Language.Parser]::ParseFile(
+$ast = [System.Management.Automation.Language.Parser]::ParseFile(
     $scriptPath,
     [ref] $tokens,
-    [ref] $parseErrors) | Out-Null
+    [ref] $parseErrors)
 if ($parseErrors.Count -gt 0) {
     throw "Performance script has parse errors: $($parseErrors.Message -join '; ')"
 }
@@ -55,10 +55,36 @@ foreach ($value in $required) {
 if ($source -match 'MainWindowTitle|ChatGPT|Codex') {
     throw 'The performance gate must operate only on the safe target.'
 }
-if ($source -notmatch 'VSyncCount\.HasValue\s+-ne\s+TargetFrameRate\.HasValue') {
+$pairedPacingChecks = @(
+    $ast.FindAll({
+            param($node)
+            $node -is [System.Management.Automation.Language.BinaryExpressionAst] -and
+            $node.Operator -eq [System.Management.Automation.Language.TokenKind]::Ine -and
+            $node.Left.Extent.Text -eq '$VSyncCount.HasValue' -and
+            $node.Right.Extent.Text -eq '$TargetFrameRate.HasValue'
+        }, $true)
+)
+if ($pairedPacingChecks.Count -ne 1) {
     throw 'Pacing values must be paired.'
 }
-if ($source -notmatch "\^phase-1-[A-Za-z0-9.-]+\\.json\$") {
+
+$evidenceFileParameters = @(
+    $ast.ParamBlock.Parameters | Where-Object {
+        $_.Name.VariablePath.UserPath -eq 'EvidenceFileName'
+    }
+)
+$evidenceFileValidation = @(
+    $evidenceFileParameters.Attributes | Where-Object {
+        $_ -is [System.Management.Automation.Language.AttributeAst] -and
+        $_.TypeName.FullName -eq 'ValidatePattern' -and
+        $_.PositionalArguments.Count -eq 1 -and
+        $_.PositionalArguments[0] -is
+            [System.Management.Automation.Language.StringConstantExpressionAst] -and
+        $_.PositionalArguments[0].Value -eq '^phase-1-[A-Za-z0-9.-]+\.json$'
+    }
+)
+if ($evidenceFileParameters.Count -ne 1 -or
+    $evidenceFileValidation.Count -ne 1) {
     throw 'Evidence filename must be constrained to the local evidence namespace.'
 }
 
