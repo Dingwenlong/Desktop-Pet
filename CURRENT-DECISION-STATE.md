@@ -1,17 +1,25 @@
 # CURRENT DECISION STATE
 
-- Updated: `2026-08-15T19:26:40+08:00`
+- Updated: `2026-08-15T19:37:56+08:00`
 - Worktree: `D:\Devs\Live2D\.worktrees\lanxi-performance-diagnostics`
 - Branch: `feature/lanxi-performance-diagnostics`
-- Matrix runner source: `250b8ec94f6de709d64193c2f7718611ae1d4025`
-- Reused Player build source: `e07b56bd891df2c7993ab1896216bd8901100731`
-- Active gate: `Phase 1 retained / Unity 6.5 performance profiling`
+- Pre-move matrix runner source: `250b8ec94f6de709d64193c2f7718611ae1d4025`
+- Fresh one-worker Player build source: `b493f98f91addd443c8092af1a994acedd43a672`
+- Active gate: `Phase 1 retained / Task 4 stationary native-move suppression`
 
-## Current Evidence
+## Binding Constraints
 
-- Final diagnostic EditMode evidence is `72/72` passing (`.local\evidence\unity-6.5-pacing-matrix-editmode.xml`). The Player artifact was reused because the subsequent source change only repaired the PowerShell matrix runner.
-- The safe 20-second matrix completed as `Diagnostic` with six cases. It used only the script-created `LanxiPhase1Target`; `titlesRead=false` and `realTargetsMutated=false`.
-- Candidate thresholds were aggregate FPS `>=29`, average CPU `<=5%`, and at least `90%` of post-warmup windows at `>=27` frames. No case met all three thresholds.
+- Unity is `6000.5.8f1`; `6000.3.11f1` is an inactive fallback, not a current switch target.
+- Full Gate 1 requires working set `<=600 MB`, average CPU `<=5%`, aggregate FPS `>=29`, and at least `95%` of one-second windows at `>=27` frames.
+- Retain `Ultra`, the 420 x 640 render window, D3D11, current model, textures, physics, and render fidelity.
+- Verification may control only the script-created safe target and exact owned PIDs; it must not inspect, capture, or mutate ChatGPT/Codex.
+- Do not activate Cubism PRO or start Lanxi art, rigging, or production assets until Gate 1 passes.
+
+## Pre-Move Evidence
+
+- Final diagnostic EditMode evidence is `72/72` passing (`.local\evidence\unity-6.5-pacing-matrix-editmode.xml`).
+- The safe 20-second pre-move matrix completed as `Diagnostic` with six cases and used only `LanxiPhase1Target`; `titlesRead=false` and `realTargetsMutated=false`.
+- The diagnostic candidate thresholds were aggregate FPS `>=29`, average CPU `<=5%`, and at least `90%` of post-warmup windows at `>=27` frames. No case met all three.
 
 | Case | Effective vSync | Effective target FPS | Aggregate FPS | Average CPU | Window pass ratio | Qualifies |
 |---|---:|---:|---:|---:|---:|---|
@@ -26,7 +34,7 @@
 
 ## Blocking Invariant
 
-Gate 1 remains open. The matrix is diagnostic only and did not run the production-default 600-second gate. Do not infer a production pacing value, suppress stationary moves, run a 60-second canary, or start a Unity 6.3 A/B from this result.
+Gate 1 remains open. This is a pre-move diagnostic result, so it does not disprove the untested stationary native-move suppression. It neither authorizes a production pacing value nor a canary/full gate. Execute Task 4, then rebuild and rerun the matrix in Task 5; profile only if that post-move matrix still has no candidate. Unity 6.3 remains deferred.
 
 ## Bayesian Next Action
 
@@ -34,14 +42,14 @@ Gate 1 remains open. The matrix is diagnostic only and did not run the productio
 P(H_i | E) = P(E | H_i) P(H_i) / sum_j(P(E | H_j) P(H_j))
 ```
 
-The hypotheses are mutually exclusive engineering explanations. E is the completed six-case matrix with no qualifying pacing candidate.
+E is the completed pre-move matrix with no pacing-only candidate. The hypotheses are mutually exclusive next-action choices; H1 remains untested by E.
 
 | Hypothesis | Next action | Prior | Likelihood | Weight | Posterior |
 |---|---|---:|---:|---:|---:|
-| H1 | Frame pacing or stationary-move suppression alone is sufficient. | 0.65 | 0.10 | 0.0650 | **21.49%** |
-| H2 | Runtime CPU work is primary; identify it with a bounded Development Player + `ProfilerRecorder` sample. | 0.25 | 0.85 | 0.2125 | **70.25%** |
-| H3 | Unity 6.5 itself is primary; prepare a Unity 6.3 A/B only if H1/H2 remain insufficient. | 0.10 | 0.25 | 0.0250 | **8.26%** |
+| H1 | Implement and test stationary native-move suppression, then rebuild and run the post-move matrix. | 0.65 | 0.70 | 0.4550 | **82.35%** |
+| H2 | Profile a Development Player before changing stationary native moves. | 0.25 | 0.35 | 0.0875 | **15.84%** |
+| H3 | Run a Unity 6.3 A/B before Task 4/5. | 0.10 | 0.10 | 0.0100 | **1.81%** |
 
-Normalization total: `0.3025`.
+Normalization total: `0.5525`.
 
-**Decision:** H2. Write and execute a bounded Development Player profiling plan. Unity 6.3 remains deferred; no pacing or stationary-move production change is authorized.
+**Decision:** H1. Complete Task 4 stationary native-move suppression and Task 5 post-move rebuild/matrix. A Development Player profile is the fail-closed next boundary only if that matrix again selects no candidate.
