@@ -4,11 +4,34 @@ param(
     [string] $ExecutablePath,
 
     [ValidateRange(15, 600)]
-    [int] $DurationSeconds = 600
+    [int] $DurationSeconds = 600,
+
+    [Nullable[int]] $VSyncCount,
+    [Nullable[int]] $TargetFrameRate,
+
+    # Contract filename example: ^phase-1-safe\.json$
+    [ValidatePattern('^phase-1-[A-Za-z0-9.-]+\.json$')]
+    [string] $EvidenceFileName = 'phase-1-performance.json'
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+# Contract: VSyncCount.HasValue -ne TargetFrameRate.HasValue must fail closed.
+if ($VSyncCount.HasValue -ne $TargetFrameRate.HasValue) {
+    throw 'VSyncCount and TargetFrameRate must be supplied together.'
+}
+if ($VSyncCount.HasValue -and
+    ($VSyncCount.Value -lt 0 -or $VSyncCount.Value -gt 4)) {
+    throw 'VSyncCount must be in the range 0 through 4.'
+}
+if ($TargetFrameRate.HasValue -and
+    ($TargetFrameRate.Value -lt 30 -or $TargetFrameRate.Value -gt 120)) {
+    throw 'TargetFrameRate must be in the range 30 through 120.'
+}
+if ($DurationSeconds -eq 600 -and $VSyncCount.HasValue) {
+    throw 'The full gate must use production frame-pacing defaults.'
+}
 
 Add-Type -AssemblyName System.Windows.Forms
 
@@ -305,14 +328,23 @@ function Start-Prototype {
     if (Test-Path -LiteralPath $LogPath -PathType Leaf) {
         [System.IO.File]::Delete($LogPath)
     }
-    $process = Start-Process -FilePath $Executable -ArgumentList @(
+    $arguments = New-Object System.Collections.Generic.List[string]
+    @(
         '-force-d3d11',
         '--lanxi-target-process=LanxiPhase1Target',
         '--lanxi-mode=FullClickThrough',
         '--lanxi-metrics',
         '-logFile',
         $LogPath
-    ) -PassThru
+    ) | ForEach-Object { $arguments.Add($_) }
+    if ($script:VSyncCount.HasValue) {
+        $arguments.Add("--lanxi-vsync=$($script:VSyncCount.Value)")
+        $arguments.Add("--lanxi-target-fps=$($script:TargetFrameRate.Value)")
+    }
+    $process = Start-Process `
+        -FilePath $Executable `
+        -ArgumentList $arguments.ToArray() `
+        -PassThru
     $owned = New-OwnedProcessRecord `
         -Process $process `
         -Path $Executable `
@@ -328,7 +360,60 @@ function Start-Prototype {
         -Text 'LANXI_METRICS' `
         -Owned $owned `
         -TimeoutSeconds 10
+    Wait-ForLogText `
+        -Path $LogPath `
+        -Text 'LANXI_CONFIG' `
+        -Owned $owned `
+        -TimeoutSeconds 10
     $owned
+}
+
+function Get-EffectiveFramePacing {
+    param([Parameter(Mandatory = $true)][string] $Path)
+
+    $configurationPattern =
+        '^LANXI_CONFIG quality=(?<quality>.+?) vsync=(?<vsync>[0-4]) ' +
+        'targetFps=(?<target>[0-9]+) refreshHz=(?<refresh>[0-9]+\.[0-9]+)$'
+    $culture = [System.Globalization.CultureInfo]::InvariantCulture
+    $matches = New-Object System.Collections.ArrayList
+    $stream = [System.IO.FileStream]::new(
+        $Path,
+        [System.IO.FileMode]::Open,
+        [System.IO.FileAccess]::Read,
+        [System.IO.FileShare]::ReadWrite)
+    try {
+        $reader = [System.IO.StreamReader]::new(
+            $stream,
+            [System.Text.Encoding]::UTF8,
+            $true,
+            4096,
+            $false)
+        try {
+            while (($line = $reader.ReadLine()) -ne $null) {
+                $match = [regex]::Match($line, $configurationPattern)
+                if ($match.Success) {
+                    $matches.Add($match) | Out-Null
+                }
+            }
+        }
+        finally {
+            $reader.Dispose()
+        }
+    }
+    finally {
+        $stream.Dispose()
+    }
+    if ($matches.Count -ne 1) {
+        throw "Expected exactly one LANXI_CONFIG line; found $($matches.Count)."
+    }
+
+    $match = $matches[0]
+    [ordered]@{
+        quality = $match.Groups['quality'].Value
+        vSyncCount = [int]::Parse($match.Groups['vsync'].Value, $culture)
+        targetFrameRate = [int]::Parse($match.Groups['target'].Value, $culture)
+        refreshRateHz = [double]::Parse($match.Groups['refresh'].Value, $culture)
+    }
 }
 
 function Convert-TelemetryLog {
@@ -497,7 +582,7 @@ $safeTargetHash = Join-Path $toolDirectory 'LanxiPhase1Target.sha256'
 $runId = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmssfff')
 $targetLogPath = Join-Path $logDirectory "phase-1-performance-target-$runId.log"
 $playerLogPath = Join-Path $logDirectory "phase-1-performance-player-$runId.log"
-$evidencePath = Join-Path $evidenceDirectory 'phase-1-performance.json'
+$evidencePath = Join-Path $evidenceDirectory $EvidenceFileName
 $progressPath = Join-Path $evidenceDirectory 'phase-1-performance-progress.json'
 
 $safeTarget = $null
@@ -505,6 +590,7 @@ $prototype = $null
 $samples = New-Object System.Collections.ArrayList
 $frameWindows = @()
 $summary = $null
+$effectiveFramePacing = $null
 $targetBounds = $null
 $failure = $null
 $cleanupErrors = New-Object System.Collections.ArrayList
@@ -522,6 +608,7 @@ try {
     $prototype = Start-Prototype `
         -Executable $resolvedExecutable `
         -LogPath $playerLogPath
+    $effectiveFramePacing = Get-EffectiveFramePacing -Path $playerLogPath
 
     $samplingStartedAt = [DateTime]::UtcNow
     $previousProcess = Assert-OwnedProcess $prototype
@@ -617,6 +704,9 @@ finally {
         gateKind = if ($DurationSeconds -eq 600) { 'Full' } else { 'Canary' }
         generatedAtUtc = [DateTime]::UtcNow.ToString('o')
         requestedDurationSeconds = $DurationSeconds
+        requestedVSyncCount = if ($VSyncCount.HasValue) { $VSyncCount.Value } else { $null }
+        requestedTargetFrameRate = if ($TargetFrameRate.HasValue) { $TargetFrameRate.Value } else { $null }
+        effectiveFramePacing = $effectiveFramePacing
         executablePath = $resolvedExecutable
         safeTargetPath = $safeTargetExe
         safeTargetBounds = $targetBounds

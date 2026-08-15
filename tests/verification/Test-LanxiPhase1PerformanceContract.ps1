@@ -37,7 +37,14 @@ $required = @(
     '--lanxi-mode=FullClickThrough',
     'SetThreadDpiAwarenessContext',
     'Canary',
-    'finally'
+    'finally',
+    '[Nullable[int]] $VSyncCount',
+    '[Nullable[int]] $TargetFrameRate',
+    '[string] $EvidenceFileName = ''phase-1-performance.json''',
+    '--lanxi-vsync=',
+    '--lanxi-target-fps=',
+    'LANXI_CONFIG',
+    'DurationSeconds -eq 600'
 )
 foreach ($value in $required) {
     if (!$source.Contains($value)) {
@@ -47,6 +54,12 @@ foreach ($value in $required) {
 
 if ($source -match 'MainWindowTitle|ChatGPT|Codex') {
     throw 'The performance gate must operate only on the safe target.'
+}
+if ($source -notmatch 'VSyncCount\.HasValue\s+-ne\s+TargetFrameRate\.HasValue') {
+    throw 'Pacing values must be paired.'
+}
+if ($source -notmatch "\^phase-1-[A-Za-z0-9.-]+\\.json\$") {
+    throw 'Evidence filename must be constrained to the local evidence namespace.'
 }
 
 [pscustomobject]@{

@@ -64,8 +64,9 @@ The built prototype accepts two session-only verification overrides:
 
 - `--lanxi-target-process=<process-name>` replaces the production target allowlist for that process launch.
 - `--lanxi-mode=Interactive|FullClickThrough|Smart` selects the interaction policy; `FullClickThrough` maps to the internal passthrough mode.
+- `--lanxi-vsync=<0-4>` and `--lanxi-target-fps=<30-120>` are paired, session-only frame-pacing overrides for diagnostics.
 
-`--lanxi-metrics` additionally writes one `LANXI_METRICS` frame window per second. These values are not persisted. Duplicate, malformed, and unknown `--lanxi-*` options fail before any window style is changed. `--lanxi-capture-frame=<absolute-path>` remains reserved for the bounded camera-only smoke capture.
+`--lanxi-metrics` additionally writes one `LANXI_METRICS` frame window per second. The paired frame-pacing options are rejected unless metrics and the safe target are both present. These values are not persisted. Duplicate, malformed, and unknown `--lanxi-*` options fail before any window style is changed. `--lanxi-capture-frame=<absolute-path>` remains reserved for the bounded camera-only smoke capture.
 
 ## Build Prototype
 
@@ -109,11 +110,22 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 
 A shorter value from 15 through 599 seconds is a diagnostic canary and is always recorded as `Canary`, never `Passed`.
 
+Run the diagnostic frame-pacing matrix separately:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\verification\Test-LanxiPhase1PacingMatrix.ps1 `
+  -ExecutablePath .\artifacts\phase-1\LanxiPrototype.exe `
+  -DurationSeconds 20
+```
+
+The matrix is diagnostic only: it cannot close Gate 1, does not alter quality, and does not change production frame-pacing defaults. If no case qualifies, it records no selected candidate and stops without guessing or switching targets.
+
 The manual and performance scripts compile and control only `.local\tools\LanxiPhase1Target.exe`, verify its executable path and PID before mutation, prefer the secondary display, and clean up only exact owned processes. Manual captures are accepted only after the local cyan checkerboard and rendered pet are both visible.
 
 ## Local Evidence
 
-Installers, SDK packages, Unity generated folders, logs, screenshots, smoke-test output, and performance evidence stay under `.local` or `artifacts`. Key Phase 1 outputs are `.local\evidence\phase-1-smoke.json`, `.local\evidence\phase-1-manual.json`, `.local\evidence\phase-1-performance.json`, and the Unity test XML files. Do not copy generated evidence into source or delivery documentation. `CURRENT-DECISION-STATE.md` retains only the minimum verified facts required for the active decision.
+Installers, SDK packages, Unity generated folders, logs, screenshots, smoke-test output, and performance evidence stay under `.local` or `artifacts`. Key Phase 1 outputs are `.local\evidence\phase-1-smoke.json`, `.local\evidence\phase-1-manual.json`, `.local\evidence\phase-1-performance.json`, `.local\evidence\phase-1-pacing-matrix.json`, and the Unity test XML files. Do not copy generated evidence into source or delivery documentation. `CURRENT-DECISION-STATE.md` retains only the minimum verified facts required for the active decision.
 
 ## Licenses
 
