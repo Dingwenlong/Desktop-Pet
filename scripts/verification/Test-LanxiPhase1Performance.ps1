@@ -338,6 +338,8 @@ function Start-Prototype {
         '-logFile',
         $LogPath
     ) | ForEach-Object { $arguments.Add($_) }
+    $arguments.Add('-screen-quality')
+    $arguments.Add('Ultra')
     if ($script:HasPacingOverride) {
         $arguments.Add("--lanxi-vsync=$([int] $script:VSyncCount)")
         $arguments.Add("--lanxi-target-fps=$([int] $script:TargetFrameRate)")
@@ -409,8 +411,15 @@ function Get-EffectiveFramePacing {
     }
 
     $match = $matches[0]
+    $quality = $match.Groups['quality'].Value
+    if (![string]::Equals(
+            $quality,
+            'Ultra',
+            [System.StringComparison]::Ordinal)) {
+        throw "Expected effective quality Ultra; found '$quality'."
+    }
     [ordered]@{
-        quality = $match.Groups['quality'].Value
+        quality = $quality
         vSyncCount = [int]::Parse($match.Groups['vsync'].Value, $culture)
         targetFrameRate = [int]::Parse($match.Groups['target'].Value, $culture)
         refreshRateHz = [double]::Parse($match.Groups['refresh'].Value, $culture)
@@ -569,6 +578,9 @@ if (!$resolvedExecutable.StartsWith(
         [StringComparison]::OrdinalIgnoreCase)) {
     throw "Executable must be under $artifactRoot."
 }
+$executableSha256 = (Get-FileHash `
+    -LiteralPath $resolvedExecutable `
+    -Algorithm SHA256).Hash
 
 $toolDirectory = Join-Path $repositoryRoot '.local\tools'
 $logDirectory = Join-Path $repositoryRoot '.local\logs'
@@ -709,6 +721,7 @@ finally {
         requestedTargetFrameRate = if ($hasTargetFrameRate) { [int] $TargetFrameRate } else { $null }
         effectiveFramePacing = $effectiveFramePacing
         executablePath = $resolvedExecutable
+        executableSha256 = $executableSha256
         safeTargetPath = $safeTargetExe
         safeTargetBounds = $targetBounds
         samples = @($samples)

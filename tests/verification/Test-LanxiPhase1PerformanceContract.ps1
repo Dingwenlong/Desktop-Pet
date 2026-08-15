@@ -44,7 +44,10 @@ $required = @(
     '--lanxi-vsync=',
     '--lanxi-target-fps=',
     'LANXI_CONFIG',
-    'DurationSeconds -eq 600'
+    'DurationSeconds -eq 600',
+    '-screen-quality',
+    'Ultra',
+    'executableSha256'
 )
 foreach ($value in $required) {
     if (!$source.Contains($value)) {
@@ -147,6 +150,157 @@ $overrideArgumentGuards = @(
 )
 if ($overrideArgumentGuards.Count -ne 1) {
     throw 'Pacing override arguments must be guarded by paired presence.'
+}
+
+$prototypeFunctions = @(
+    $ast.FindAll({
+            param($node)
+            $node -is
+                [System.Management.Automation.Language.FunctionDefinitionAst] -and
+            $node.Name -eq 'Start-Prototype'
+        }, $true)
+)
+if ($prototypeFunctions.Count -ne 1) {
+    throw 'The prototype launcher must have one executable definition.'
+}
+$prototypeFunction = $prototypeFunctions[0]
+$qualityArgumentAdds = @(
+    $prototypeFunction.Body.FindAll({
+            param($node)
+            if (!($node -is
+                    [System.Management.Automation.Language.InvokeMemberExpressionAst]) -or
+                $node.Expression.Extent.Text -ne '$arguments' -or
+                $node.Member.Value -ne 'Add' -or
+                $node.Arguments.Count -ne 1 -or
+                !($node.Arguments[0] -is
+                    [System.Management.Automation.Language.StringConstantExpressionAst])) {
+                return $false
+            }
+            $node.Arguments[0].Value -in @('-screen-quality', 'Ultra')
+        }, $true)
+)
+$prototypeStarts = @(
+    $prototypeFunction.Body.FindAll({
+            param($node)
+            $node -is [System.Management.Automation.Language.CommandAst] -and
+            $node.GetCommandName() -eq 'Start-Process' -and
+            $node.Extent.Text -match
+                '(?s)-ArgumentList\s+\$arguments\.ToArray\(\)'
+        }, $true)
+)
+if ($qualityArgumentAdds.Count -ne 2 -or
+    @($qualityArgumentAdds |
+        ForEach-Object { $_.Arguments[0].Value } |
+        Sort-Object) -join ',' -ne
+        '-screen-quality,Ultra' -or
+    $prototypeStarts.Count -ne 1 -or
+    @($qualityArgumentAdds | Where-Object {
+            $_.Arguments[0].Value -eq '-screen-quality'
+        })[0].Extent.EndOffset -ge
+        @($qualityArgumentAdds | Where-Object {
+            $_.Arguments[0].Value -eq 'Ultra'
+        })[0].Extent.StartOffset -or
+    @($qualityArgumentAdds | Where-Object {
+            $_.Extent.EndOffset -ge $prototypeStarts[0].Extent.StartOffset
+        }).Count -ne 0) {
+    throw 'Every prototype launch must explicitly pin Unity quality to Ultra.'
+}
+
+$effectivePacingFunctions = @(
+    $ast.FindAll({
+            param($node)
+            $node -is
+                [System.Management.Automation.Language.FunctionDefinitionAst] -and
+            $node.Name -eq 'Get-EffectiveFramePacing'
+        }, $true)
+)
+if ($effectivePacingFunctions.Count -ne 1) {
+    throw 'The effective-quality parser must have one executable definition.'
+}
+$effectivePacingDefinition = [scriptblock]::Create(
+    $effectivePacingFunctions[0].Extent.Text)
+. $effectivePacingDefinition
+$qualityLogPath = [System.IO.Path]::GetTempFileName()
+try {
+    [System.IO.File]::WriteAllText(
+        $qualityLogPath,
+        'LANXI_CONFIG quality=Low vsync=1 targetFps=30 refreshHz=60.0')
+    $lowQualityFailure = $null
+    try {
+        Get-EffectiveFramePacing -Path $qualityLogPath | Out-Null
+    }
+    catch {
+        $lowQualityFailure = $_
+    }
+    if (!$lowQualityFailure -or
+        $lowQualityFailure.Exception.Message -notmatch 'Ultra') {
+        throw 'Effective runtime quality must fail closed unless it is exactly Ultra.'
+    }
+
+    [System.IO.File]::WriteAllText(
+        $qualityLogPath,
+        'LANXI_CONFIG quality=ultra vsync=1 targetFps=30 refreshHz=60.0')
+    $wrongCaseQualityFailure = $null
+    try {
+        Get-EffectiveFramePacing -Path $qualityLogPath | Out-Null
+    }
+    catch {
+        $wrongCaseQualityFailure = $_
+    }
+    if (!$wrongCaseQualityFailure -or
+        $wrongCaseQualityFailure.Exception.Message -notmatch 'Ultra') {
+        throw 'Effective runtime quality must compare Ultra exactly.'
+    }
+
+    [System.IO.File]::WriteAllText(
+        $qualityLogPath,
+        'LANXI_CONFIG quality=Ultra vsync=1 targetFps=30 refreshHz=60.0')
+    $ultraConfiguration = Get-EffectiveFramePacing -Path $qualityLogPath
+    if ($ultraConfiguration.quality -cne 'Ultra') {
+        throw 'Effective runtime quality must accept the exact Ultra value.'
+    }
+}
+finally {
+    [System.IO.File]::Delete($qualityLogPath)
+}
+
+$executableHashAssignments = @(
+    $ast.FindAll({
+            param($node)
+            if (!($node -is
+                    [System.Management.Automation.Language.AssignmentStatementAst]) -or
+                $node.Left.Extent.Text -ne '$executableSha256') {
+                return $false
+            }
+            $normalizedRight = (
+                $node.Right.Extent.Text -replace '[\s`]+', ' ').Trim()
+            $normalizedRight -eq
+                '(Get-FileHash -LiteralPath $resolvedExecutable -Algorithm SHA256).Hash'
+        }, $true)
+)
+$prototypeInvocations = @(
+    $ast.FindAll({
+            param($node)
+            $node -is [System.Management.Automation.Language.CommandAst] -and
+            $node.GetCommandName() -eq 'Start-Prototype'
+        }, $true)
+)
+$evidenceAssignments = @(
+    $ast.FindAll({
+            param($node)
+            $node -is
+                [System.Management.Automation.Language.AssignmentStatementAst] -and
+            $node.Left.Extent.Text -eq '$evidence' -and
+            $node.Right.Extent.Text -match
+                '(?m)^\s*executableSha256\s*=\s*\$executableSha256\s*$'
+        }, $true)
+)
+if ($executableHashAssignments.Count -ne 1 -or
+    $prototypeInvocations.Count -ne 1 -or
+    $executableHashAssignments[0].Extent.EndOffset -ge
+        $prototypeInvocations[0].Extent.StartOffset -or
+    $evidenceAssignments.Count -ne 1) {
+    throw 'Performance evidence must capture the resolved executable SHA-256 before launch.'
 }
 
 $evidenceFileParameters = @(

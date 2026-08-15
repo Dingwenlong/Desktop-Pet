@@ -18,6 +18,9 @@ if (!(Test-Path -LiteralPath $performanceScript -PathType Leaf)) {
 }
 $resolvedExecutable = [System.IO.Path]::GetFullPath(
     (Resolve-Path -LiteralPath $ExecutablePath).Path)
+$executableSha256 = (Get-FileHash `
+    -LiteralPath $resolvedExecutable `
+    -Algorithm SHA256).Hash
 $evidenceDirectory = Join-Path $repositoryRoot '.local\evidence'
 [System.IO.Directory]::CreateDirectory($evidenceDirectory) | Out-Null
 
@@ -58,6 +61,13 @@ function Invoke-PacingCase {
     }
     $caseEvidence = Get-Content -Raw -LiteralPath $caseEvidencePath |
         ConvertFrom-Json
+    if (!$caseEvidence.PSObject.Properties['executableSha256'] -or
+        ![string]::Equals(
+            [string] $caseEvidence.executableSha256,
+            $executableSha256,
+            [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Executable SHA-256 mismatch for case $($Case.Name)."
+    }
     if ([System.IO.Path]::GetFileName($caseEvidence.safeTargetPath) -ne
         'LanxiPhase1Target.exe') {
         throw "Unexpected safe target for case $($Case.Name)."
@@ -95,6 +105,7 @@ function Invoke-PacingCase {
         effectiveVSyncCount = $caseEvidence.effectiveFramePacing.vSyncCount
         effectiveTargetFrameRate =
             $caseEvidence.effectiveFramePacing.targetFrameRate
+        executableSha256 = $caseEvidence.executableSha256
         aggregateFps = [double] $aggregateFps
         averageCpuPercent = [double] $averageCpu
         windowPassRatio = [double] $windowRatio
@@ -123,6 +134,7 @@ $selected = @(
 $matrix = [ordered]@{
     result = 'Diagnostic'
     generatedAtUtc = [DateTime]::UtcNow.ToString('o')
+    executableSha256 = $executableSha256
     cases = @($results)
     selectedCandidate = if ($selected.Count -eq 1) { $selected[0] } else { $null }
     privacy = [ordered]@{

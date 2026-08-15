@@ -119,7 +119,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
   -DurationSeconds 20
 ```
 
-The matrix is diagnostic only: it cannot close Gate 1, does not alter quality, and does not change production frame-pacing defaults. If no case qualifies, it records no selected candidate and stops without guessing or switching targets.
+The performance harness explicitly pins Unity to `-screen-quality Ultra` for every diagnostic launch and rejects evidence unless `LANXI_CONFIG` reports effective quality exactly `Ultra`. Each performance evidence file records the resolved executable's SHA-256; the matrix requires every child case to match its single executable hash and records that hash at the matrix root. These diagnostic-only controls cannot close Gate 1 and do not change Unity or frame-pacing production defaults. If no case qualifies, the matrix records no selected candidate and stops without guessing or switching targets.
 
 The manual and performance scripts compile and control only `.local\tools\LanxiPhase1Target.exe`, verify its executable path and PID before mutation, prefer the secondary display, and clean up only exact owned processes. Manual captures are accepted only after the local cyan checkerboard and rendered pet are both visible.
 
