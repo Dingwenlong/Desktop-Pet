@@ -75,8 +75,8 @@ $pairedPacingGuards = @(
                     [System.Management.Automation.Language.BinaryExpressionAst]) -or
                 $comparison.Operator -ne
                     [System.Management.Automation.Language.TokenKind]::Ine -or
-                $comparison.Left.Extent.Text -ne '$VSyncCount.HasValue' -or
-                $comparison.Right.Extent.Text -ne '$TargetFrameRate.HasValue') {
+                $comparison.Left.Extent.Text -ne '$hasVSyncCount' -or
+                $comparison.Right.Extent.Text -ne '$hasTargetFrameRate') {
                 return $false
             }
 
@@ -103,6 +103,52 @@ if ($pairedPacingGuards.Count -ne 1) {
     throw 'Pacing values must be paired.'
 }
 
+$pacingPresenceAssignments = @(
+    $ast.FindAll({
+            param($node)
+            $node -is
+                [System.Management.Automation.Language.AssignmentStatementAst] -and
+            (($node.Left.Extent.Text -eq '$hasVSyncCount' -and
+                $node.Right.Extent.Text -eq '$null -ne $VSyncCount') -or
+             ($node.Left.Extent.Text -eq '$hasTargetFrameRate' -and
+                $node.Right.Extent.Text -eq '$null -ne $TargetFrameRate'))
+        }, $true)
+)
+if ($pacingPresenceAssignments.Count -ne 2) {
+    throw 'Pacing override presence must be detected without nullable-member access.'
+}
+
+$pairedOverrideAssignments = @(
+    $ast.FindAll({
+            param($node)
+            $node -is
+                [System.Management.Automation.Language.AssignmentStatementAst] -and
+            $node.Left.Extent.Text -eq '$script:HasPacingOverride' -and
+            $node.Right.Extent.Text -eq
+                '$hasVSyncCount -and $hasTargetFrameRate'
+        }, $true)
+)
+if ($pairedOverrideAssignments.Count -ne 1) {
+    throw 'Pacing override presence must require both supplied values.'
+}
+
+$overrideArgumentGuards = @(
+    $ast.FindAll({
+            param($node)
+            if (!($node -is [System.Management.Automation.Language.IfStatementAst]) -or
+                $node.Clauses.Count -ne 1 -or $null -ne $node.ElseClause -or
+                $node.Clauses[0].Item1.Extent.Text -ne '$script:HasPacingOverride') {
+                return $false
+            }
+            $bodyText = $node.Clauses[0].Item2.Extent.Text
+            $bodyText.Contains('--lanxi-vsync=') -and
+                $bodyText.Contains('--lanxi-target-fps=')
+        }, $true)
+)
+if ($overrideArgumentGuards.Count -ne 1) {
+    throw 'Pacing override arguments must be guarded by paired presence.'
+}
+
 $evidenceFileParameters = @(
     $ast.ParamBlock.Parameters | Where-Object {
         $_.Name.VariablePath.UserPath -eq 'EvidenceFileName'
@@ -121,6 +167,64 @@ $evidenceFileValidation = @(
 if ($evidenceFileParameters.Count -ne 1 -or
     $evidenceFileValidation.Count -ne 1) {
     throw 'Evidence filename must be constrained to the local evidence namespace.'
+}
+
+function Invoke-PerformanceHarnessContract {
+    param(
+        [Parameter(Mandatory = $true)][string] $MissingExecutablePath,
+        [AllowEmptyCollection()]
+        [string[]] $HarnessArguments
+    )
+
+    $arguments = @(
+        '-NoProfile',
+        '-ExecutionPolicy', 'Bypass',
+        '-File', $scriptPath,
+        '-ExecutablePath', $MissingExecutablePath
+    )
+    $arguments += $HarnessArguments
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = & powershell.exe @arguments 2>&1
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+    [pscustomobject]@{
+        ExitCode = $exitCode
+        Output = ($output | Out-String)
+    }
+}
+
+$missingExecutablePath = Join-Path $repositoryRoot (
+    '.local\\contract-missing-' + [Guid]::NewGuid().ToString('N') + '.exe')
+$defaultInvocation = Invoke-PerformanceHarnessContract `
+    -MissingExecutablePath $missingExecutablePath `
+    -HarnessArguments @()
+if ($defaultInvocation.ExitCode -eq 0 -or
+    $defaultInvocation.Output -match 'HasValue|PropertyNotFoundStrict' -or
+    $defaultInvocation.Output -notmatch 'Cannot find path') {
+    throw 'Omitted pacing values must reach missing-executable validation.'
+}
+
+$oneSidedInvocation = Invoke-PerformanceHarnessContract `
+    -MissingExecutablePath $missingExecutablePath `
+    -HarnessArguments @('-VSyncCount', '0')
+if ($oneSidedInvocation.ExitCode -eq 0 -or
+    $oneSidedInvocation.Output -notmatch
+        'VSyncCount and TargetFrameRate must be supplied together.') {
+    throw 'One-sided pacing input must fail closed before path validation.'
+}
+
+$fullGateInvocation = Invoke-PerformanceHarnessContract `
+    -MissingExecutablePath $missingExecutablePath `
+    -HarnessArguments @('-VSyncCount', '0', '-TargetFrameRate', '30')
+if ($fullGateInvocation.ExitCode -eq 0 -or
+    $fullGateInvocation.Output -notmatch
+        'The full gate must use production frame-pacing defaults.') {
+    throw 'The full gate must reject supplied pacing overrides before path validation.'
 }
 
 [pscustomobject]@{

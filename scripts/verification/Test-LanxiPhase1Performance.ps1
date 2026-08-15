@@ -16,18 +16,21 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-if ($VSyncCount.HasValue -ne $TargetFrameRate.HasValue) {
+$hasVSyncCount = $null -ne $VSyncCount
+$hasTargetFrameRate = $null -ne $TargetFrameRate
+if ($hasVSyncCount -ne $hasTargetFrameRate) {
     throw 'VSyncCount and TargetFrameRate must be supplied together.'
 }
-if ($VSyncCount.HasValue -and
-    ($VSyncCount.Value -lt 0 -or $VSyncCount.Value -gt 4)) {
+$script:HasPacingOverride = $hasVSyncCount -and $hasTargetFrameRate
+if ($hasVSyncCount -and
+    ($VSyncCount -lt 0 -or $VSyncCount -gt 4)) {
     throw 'VSyncCount must be in the range 0 through 4.'
 }
-if ($TargetFrameRate.HasValue -and
-    ($TargetFrameRate.Value -lt 30 -or $TargetFrameRate.Value -gt 120)) {
+if ($hasTargetFrameRate -and
+    ($TargetFrameRate -lt 30 -or $TargetFrameRate -gt 120)) {
     throw 'TargetFrameRate must be in the range 30 through 120.'
 }
-if ($DurationSeconds -eq 600 -and $VSyncCount.HasValue) {
+if ($DurationSeconds -eq 600 -and $script:HasPacingOverride) {
     throw 'The full gate must use production frame-pacing defaults.'
 }
 
@@ -335,9 +338,9 @@ function Start-Prototype {
         '-logFile',
         $LogPath
     ) | ForEach-Object { $arguments.Add($_) }
-    if ($script:VSyncCount.HasValue) {
-        $arguments.Add("--lanxi-vsync=$($script:VSyncCount.Value)")
-        $arguments.Add("--lanxi-target-fps=$($script:TargetFrameRate.Value)")
+    if ($script:HasPacingOverride) {
+        $arguments.Add("--lanxi-vsync=$([int] $script:VSyncCount)")
+        $arguments.Add("--lanxi-target-fps=$([int] $script:TargetFrameRate)")
     }
     $process = Start-Process `
         -FilePath $Executable `
@@ -702,8 +705,8 @@ finally {
         gateKind = if ($DurationSeconds -eq 600) { 'Full' } else { 'Canary' }
         generatedAtUtc = [DateTime]::UtcNow.ToString('o')
         requestedDurationSeconds = $DurationSeconds
-        requestedVSyncCount = if ($VSyncCount.HasValue) { $VSyncCount.Value } else { $null }
-        requestedTargetFrameRate = if ($TargetFrameRate.HasValue) { $TargetFrameRate.Value } else { $null }
+        requestedVSyncCount = if ($hasVSyncCount) { [int] $VSyncCount } else { $null }
+        requestedTargetFrameRate = if ($hasTargetFrameRate) { [int] $TargetFrameRate } else { $null }
         effectiveFramePacing = $effectiveFramePacing
         executablePath = $resolvedExecutable
         safeTargetPath = $safeTargetExe
