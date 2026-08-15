@@ -55,16 +55,51 @@ foreach ($value in $required) {
 if ($source -match 'MainWindowTitle|ChatGPT|Codex') {
     throw 'The performance gate must operate only on the safe target.'
 }
-$pairedPacingChecks = @(
+$pairedPacingGuards = @(
     $ast.FindAll({
             param($node)
-            $node -is [System.Management.Automation.Language.BinaryExpressionAst] -and
-            $node.Operator -eq [System.Management.Automation.Language.TokenKind]::Ine -and
-            $node.Left.Extent.Text -eq '$VSyncCount.HasValue' -and
-            $node.Right.Extent.Text -eq '$TargetFrameRate.HasValue'
+
+            if (!($node -is [System.Management.Automation.Language.IfStatementAst]) -or
+                $node.Clauses.Count -ne 1 -or $null -ne $node.ElseClause) {
+                return $false
+            }
+
+            $condition = $node.Clauses[0].Item1
+            if ($condition.PipelineElements.Count -ne 1 -or
+                !($condition.PipelineElements[0] -is
+                    [System.Management.Automation.Language.CommandExpressionAst])) {
+                return $false
+            }
+            $comparison = $condition.PipelineElements[0].Expression
+            if (!($comparison -is
+                    [System.Management.Automation.Language.BinaryExpressionAst]) -or
+                $comparison.Operator -ne
+                    [System.Management.Automation.Language.TokenKind]::Ine -or
+                $comparison.Left.Extent.Text -ne '$VSyncCount.HasValue' -or
+                $comparison.Right.Extent.Text -ne '$TargetFrameRate.HasValue') {
+                return $false
+            }
+
+            $body = $node.Clauses[0].Item2
+            if ($body.Statements.Count -ne 1 -or
+                !($body.Statements[0] -is
+                    [System.Management.Automation.Language.ThrowStatementAst])) {
+                return $false
+            }
+            $throwPipeline = $body.Statements[0].Pipeline
+            if ($throwPipeline.PipelineElements.Count -ne 1 -or
+                !($throwPipeline.PipelineElements[0] -is
+                    [System.Management.Automation.Language.CommandExpressionAst])) {
+                return $false
+            }
+            $throwExpression = $throwPipeline.PipelineElements[0].Expression
+            $throwExpression -is
+                [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                $throwExpression.Value -eq
+                    'VSyncCount and TargetFrameRate must be supplied together.'
         }, $true)
 )
-if ($pairedPacingChecks.Count -ne 1) {
+if ($pairedPacingGuards.Count -ne 1) {
     throw 'Pacing values must be paired.'
 }
 
