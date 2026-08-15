@@ -648,6 +648,17 @@ if ($LASTEXITCODE -ne 0) {
 Read each JSON, discard the first three frame windows and first three CPU samples, then compute:
 
 ```powershell
+$caseEvidence = Get-Content -Raw -LiteralPath $caseEvidencePath |
+    ConvertFrom-Json
+if ([System.IO.Path]::GetFileName($caseEvidence.safeTargetPath) -ne
+    'LanxiPhase1Target.exe') {
+    throw "Unexpected safe target for case $($case.Name)."
+}
+if ($caseEvidence.privacy.interactionMode -ne 'FullClickThrough' -or
+    $caseEvidence.privacy.realTargetsMutated -ne $false -or
+    $caseEvidence.privacy.titlesRead -ne $false) {
+    throw "Privacy boundary failed for case $($case.Name)."
+}
 $frameWindows = @($caseEvidence.frameWindows | Select-Object -Skip 3)
 $cpuSamples = @($caseEvidence.samples | Select-Object -Skip 3)
 $totalFrames = ($frameWindows | Measure-Object frames -Sum).Sum
